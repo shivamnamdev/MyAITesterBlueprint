@@ -25,4 +25,7 @@ Deterministically extract all monthly habit trackers (`Dec 2025` – `Dec 2026`)
    - Extract `title`, `area` (`row+12, col+2`), `reward` (`row+13, col+2`), `status` (`row+14, col+2`), `deadline` (`row+26, col+2`), and up to 8 steps (`row+17 .. row+24`, step text at `col+1`, done flag at `col+6` for `C`/`M`/`W` blocks).
 5. **Atomic Write:**
    - Write to `data/planner_data.json.tmp` and `os.replace` to `data/planner_data.json`.
+6. **Overwrite Protection (CLI):**
+   - `python3 tools/parse_workbook.py` refuses to run if `data/planner_data.json` already exists: it prints why, changes nothing and exits with status 1. There is no override flag.
+   - The guard is in the CLI entry point only; `parse_workbook()` and `save_json_atomic()` are unchanged for the server.
 

@@ -1,0 +1,10 @@
+{
+  "name": "APEX // Yearly Habit & Goal Command Center",
+  "short_name": "APEX Planner",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b0f",
+  "theme_color": "#ff3b30",
+  "description": "Aggressive goal-driven yearly habit, task, energy, and quest planner."
+}
+

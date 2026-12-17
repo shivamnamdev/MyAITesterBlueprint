@@ -8,7 +8,7 @@
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
   - `web/` — Interactive multi-page/multi-view SPA dashboard (`index.html`, `styles.css`, `app.js`).
-- **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges or resets from `.xlsx` on user trigger.
+- **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
 - **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays.
 
 ## 2. Behavioral Rules (Aggressive Goal-Driven UX)
@@ -71,6 +71,31 @@
     "📈 Personal Growth",
     "❤️ Health & Wellness",
     "👯‍♀️ Relationships"
+  ],
+  "vitals": {
+    "book": "Atomic Habits",
+    "word_of_year": "STEADY",
+    "word_tagline": "Small things, done every day.",
+    "life_wheel": { "Body": 6 },
+    "days": {
+      "2026-12-17": {
+        "water": 5, "sleep": 7.5, "move": 20, "reading": 10,
+        "mood": "Good", "energy": "Steady", "one_line": "",
+        "top3": [{ "id": "p-1", "title": "Call the bank", "done": false }]
+      }
+    }
+  },
+  "energy_logs": {
+    "2026-12-17": "beast"
+  },
+  "side_quests": [
+    {
+      "id": "q-1",
+      "title": "12-Min Mobility / Kettlebell Blitz",
+      "xp": 25,
+      "kind": "daily",
+      "completed_dates": []
+    }
   ]
 }
 ```
@@ -78,3 +103,6 @@
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.
 - `2026-12-16`: Finalized JSON Data Schema and Behavioral Rules after Phase 1 Discovery.
+- `2026-12-17`: Added Flow & Gamification extensions (`energy_logs`, `side_quests`, conversational command bar, task rollover, medals, PWA).
+- `2026-12-17`: Rebuilt Today view (`web/today.js`, `web/today.css`, SOP 04); documented `vitals` schema incl. new `vitals.book`. Today view and command bar are pinned to the local current month.
+- `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
