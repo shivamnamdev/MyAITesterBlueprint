@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: linkedin-ai-content-studio
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: PORT
+        value: 8000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LINKEDIN_ACCESS_TOKEN
+        sync: false
+      - key: LINKEDIN_PERSON_URN
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+
+  - type: cron
+    name: linkedin-alternate-day-9am
+    runtime: docker
+    schedule: "30 3 */2 * *" # 09:00 AM IST (03:30 UTC) every alternate day
+    dockerCommand: >
+      sh -c 'python3 tools/cron_runner.py'
+    envVars:
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: LINKEDIN_ACCESS_TOKEN
+        sync: false
+      - key: LINKEDIN_PERSON_URN
+        sync: false
+

@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Local HTTP server + JSON persistence API for Yearly Habit & Goal Planner."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import mimetypes
+import os
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+TOOLS_DIR = Path(__file__).resolve().parent
+BASE_DIR = TOOLS_DIR.parent
+WEB_DIR = BASE_DIR / "web"
+DATA_FILE = BASE_DIR / "data" / "planner_data.json"
+
+sys.path.insert(0, str(TOOLS_DIR))
+import parse_workbook  # noqa: E402
+
+DATA_LOCK = threading.Lock()
+
+
+def now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def load_data() -> dict[str, Any]:
+    if not DATA_FILE.exists():
+        payload = parse_workbook.parse_workbook()
+        parse_workbook.save_json_atomic(payload, DATA_FILE)
+        return payload
+    with DATA_FILE.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_data(data: dict[str, Any]) -> None:
+    data.setdefault("meta", {})["last_updated_at"] = now_iso()
+    parse_workbook.save_json_atomic(data, DATA_FILE)
+
+
+def merge_from_excel(current: dict[str, Any], fresh: dict[str, Any]) -> dict[str, Any]:
+    """Merge new months/habits/tasks/goals from Excel without overwriting local completions."""
+    existing_months = {m["id"]: m for m in current.get("months", [])}
+    for fm in fresh.get("months", []):
+        mid = fm["id"]
+        if mid not in existing_months:
+            existing_months[mid] = fm
+        else:
+            em = existing_months[mid]
+            existing_habit_names = {h["name"]: h for h in em.get("habits", [])}
+            for fh in fm.get("habits", []):
+                if fh["name"] not in existing_habit_names:
+                    em["habits"].append(fh)
+            for date_key, f_tasks in fm.get("tasks_by_date", {}).items():
+                e_tasks = em.setdefault("tasks_by_date", {}).setdefault(date_key, [])
+                existing_titles = {t["title"] for t in e_tasks}
+                for ft in f_tasks:
+                    if ft["title"] not in existing_titles:
+                        e_tasks.append(ft)
+
+    existing_goal_titles = {g["title"] for g in current.get("goals", [])}
+    for fg in fresh.get("goals", []):
+        if fg["title"] not in existing_goal_titles:
+            current.setdefault("goals", []).append(fg)
+
+    current["months"] = sorted(existing_months.values(), key=lambda m: (m["year"], m["month"]))
+    current.setdefault("meta", {})["last_synced_at"] = now_iso()
+    return current
+
+
+class PlannerHandler(BaseHTTPRequestHandler):
+    server_version = "YearlyHabitPlanner/1.0"
+
+    def log_message(self, format: str, *args: Any) -> None:
+        # Keep terminal clean unless debugging
+        pass
+
+    def _send_json(self, code: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json(self) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        return json.loads(raw.decode("utf-8"))
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/data":
+            with DATA_LOCK:
+                data = load_data()
+            self._send_json(200, data)
+            return
+
+        if parsed.path == "/api/health":
+            self._send_json(200, {"status": "ok", "time": now_iso()})
+            return
+
+        rel = "index.html" if parsed.path in ("/", "") else parsed.path.lstrip("/")
+        target = (WEB_DIR / rel).resolve()
+        if not str(target).startswith(str(WEB_DIR.resolve())) or not target.is_file():
+            self.send_error(404, "Not Found")
+            return
+
+        mime, _ = mimetypes.guess_type(str(target))
+        content = target.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", mime or "application/octet-stream")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        try:
+            body = self._read_json()
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Invalid JSON"})
+            return
+
+        with DATA_LOCK:
+            data = load_data()
+
+            if parsed.path == "/api/habit/toggle":
+                mid = body.get("month_id")
+                hid = body.get("habit_id")
+                day_idx = body.get("day_index")
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        for h in m["habits"]:
+                            if h["id"] == hid and isinstance(day_idx, int) and 0 <= day_idx < len(h["days"]):
+                                h["days"][day_idx] = 0 if h["days"][day_idx] == 1 else 1
+                                save_data(data)
+                                self._send_json(200, {"ok": True, "data": data})
+                                return
+                self._send_json(404, {"error": "Habit or day not found"})
+                return
+
+            if parsed.path == "/api/habit/add":
+                mid = body.get("month_id")
+                name = str(body.get("name", "")).strip()
+                if not name:
+                    self._send_json(400, {"error": "Habit name required"})
+                    return
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        goal = int(body.get("goal") or m["days_in_month"])
+                        next_idx = max((h["index"] for h in m["habits"]), default=0) + 1
+                        m["habits"].append({
+                            "id": f"{mid}-h{next_idx}-{int(dt.datetime.now().timestamp())}",
+                            "index": next_idx,
+                            "name": name,
+                            "goal": max(1, min(goal, m["days_in_month"])),
+                            "days": [0] * m["days_in_month"],
+                        })
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/habit/delete":
+                mid = body.get("month_id")
+                hid = body.get("habit_id")
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        m["habits"] = [h for h in m["habits"] if h["id"] != hid]
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/task/toggle":
+                mid = body.get("month_id")
+                date_key = body.get("date")
+                tid = body.get("task_id")
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        for t in m.get("tasks_by_date", {}).get(date_key, []):
+                            if t["id"] == tid:
+                                t["done"] = not t["done"]
+                                save_data(data)
+                                self._send_json(200, {"ok": True, "data": data})
+                                return
+                self._send_json(404, {"error": "Task not found"})
+                return
+
+            if parsed.path == "/api/task/add":
+                mid = body.get("month_id")
+                date_key = body.get("date")
+                title = str(body.get("title", "")).strip()
+                if not title or not date_key:
+                    self._send_json(400, {"error": "date and title required"})
+                    return
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        tasks = m.setdefault("tasks_by_date", {}).setdefault(date_key, [])
+                        tasks.append({
+                            "id": f"{date_key}-t{int(dt.datetime.now().timestamp() * 1000)}",
+                            "title": title,
+                            "done": False,
+                        })
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/task/delete":
+                mid = body.get("month_id")
+                date_key = body.get("date")
+                tid = body.get("task_id")
+                for m in data["months"]:
+                    if m["id"] == mid:
+                        if date_key in m.get("tasks_by_date", {}):
+                            m["tasks_by_date"][date_key] = [
+                                t for t in m["tasks_by_date"][date_key] if t["id"] != tid
+                            ]
+                            save_data(data)
+                            self._send_json(200, {"ok": True, "data": data})
+                            return
+                self._send_json(404, {"error": "Task not found"})
+                return
+
+            if parsed.path == "/api/goal/update":
+                gid = body.get("goal_id")
+                for g in data.get("goals", []):
+                    if g["id"] == gid:
+                        if "status" in body:
+                            g["status"] = body["status"]
+                        if "title" in body and str(body["title"]).strip():
+                            g["title"] = str(body["title"]).strip()
+                        if "reward" in body:
+                            g["reward"] = str(body["reward"]).strip()
+                        if "deadline" in body:
+                            g["deadline"] = str(body["deadline"]).strip()
+                        if "area" in body:
+                            g["area"] = str(body["area"]).strip()
+                        if "toggle_step_id" in body:
+                            sid = body["toggle_step_id"]
+                            for s in g.get("steps", []):
+                                if s["id"] == sid:
+                                    s["done"] = not s["done"]
+                        if "add_step_text" in body and str(body["add_step_text"]).strip():
+                            g.setdefault("steps", []).append({
+                                "id": f"{gid}-s{int(dt.datetime.now().timestamp() * 1000)}",
+                                "text": str(body["add_step_text"]).strip(),
+                                "done": False,
+                            })
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Goal not found"})
+                return
+
+            if parsed.path == "/api/goal/add":
+                title = str(body.get("title", "")).strip()
+                if not title:
+                    self._send_json(400, {"error": "Goal title required"})
+                    return
+                gid = f"goal-{int(dt.datetime.now().timestamp() * 1000)}"
+                raw_steps = body.get("steps", [])
+                steps = [
+                    {"id": f"{gid}-s{i+1}", "text": str(s).strip(), "done": False}
+                    for i, s in enumerate(raw_steps)
+                    if str(s).strip()
+                ]
+                data.setdefault("goals", []).append({
+                    "id": gid,
+                    "title": title,
+                    "area": str(body.get("area") or "📈 Personal Growth"),
+                    "reward": str(body.get("reward") or "Celebrate milestone"),
+                    "status": "○ In Progress",
+                    "deadline": str(body.get("deadline") or "2026-12-31"),
+                    "steps": steps,
+                })
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/sync/excel":
+                mode = body.get("mode", "merge")
+                fresh = parse_workbook.parse_workbook()
+                if mode == "reset":
+                    data = fresh
+                else:
+                    data = merge_from_excel(data, fresh)
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+        self._send_json(404, {"error": "Unknown endpoint"})
+
+
+def main() -> None:
+    port = int(os.environ.get("PORT", "8765"))
+    with DATA_LOCK:
+        load_data()
+    server = ThreadingHTTPServer(("127.0.0.1", port), PlannerHandler)
+    print(f"Yearly Habit & Goal Planner running at http://127.0.0.1:{port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
+

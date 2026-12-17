@@ -222,6 +222,120 @@ chmod +x start.sh
 
 ---
 
+## 📌 Project 9: LinkedIn AI Content Studio (`Project9-ContentCreation-on-Linkedin`)
+
+### Overview
+A B.L.A.S.T.-architected LinkedIn AI Content Creation & Automation platform tailored to **Shivam Namdev**'s profile. Discovers live AI trends (HackerNews, HuggingFace Daily Papers, Dev.to, optional Tavily), generates posts rotating across 3 tones (`practical`, `storytelling`, `technical-yet-accessible`) and 2 pillars (**Architecture Breakdowns** & **Career Insights**), creates Nano Banana images & captioned MP4 videos, and enforces a strict **human-in-the-loop approval gate** before publishing via the LinkedIn API. Includes a full-CRUD Dashboard (`Content to be posted`, `Posted content`, `Failed content`, `Schedule & Trends`, `Settings`, plus **Paste / Create Post** with **Post Now** on demand) and cloud-ready alternate-day 09:00 AM scheduling.
+
+### Prerequisites
+* **Python**: v3.10+
+* **Optional**: `ffmpeg` (for captioned MP4 video rendering)
+* **Environment**: Copy `.env.example` to `.env` and configure `GEMINI_API_KEY`, `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_PERSON_URN` (optional `GROQ_API_KEY`, `TAVILY_API_KEY`)
+
+### Execution Steps
+```bash
+# 1. Navigate to Project 9 directory
+cd Project9-ContentCreation-on-Linkedin
+
+# 2. Verify environment & API handshakes
+.venv/bin/python tools/verify_env.py
+
+# 3. Start the Dashboard & Scheduler server
+.venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+
+# 4. (Optional) Install local alternate-day 9:00 AM cron job
+chmod +x scripts/install_local_cron.sh
+./scripts/install_local_cron.sh
+```
+* **Access URL**: `http://localhost:8000`
+* **Cloud Deployment**: Includes `Dockerfile` and `render.yaml` for Render/Railway/Fly.io deployment with `/api/cron/run`.
+
+---
+
+## 📌 Individual Project: PyFlow Visual — Python Execution Explorer (`Individual-Projects/UX-Learning Portal`)
+
+### Overview
+A B.L.A.S.T.-architected dark-mode Explorable Explanation web app for learning Python line-by-line. Features 8 interactive curriculum lessons (nested loops, complex branching, `break`/`continue`/`for...else`, recursion & call stack, closures, generators/`yield`, heap aliasing, and decorators) plus a Free-Form Sandbox where users can edit or paste any Python code mid-lesson. Supports dual runtimes: **100% in-browser Python via Pyodide Web Worker** (Vercel-ready) and an optional **local FastAPI + `sys.settrace` API**, with deterministic step-back/step-forward/play/scrub controls and `MAX_STEPS` infinite-loop protection.
+
+### Prerequisites
+* **Node.js**: v18.0+ (v26 verified)
+* **Python** (optional, only for Local Python API mode or running tracer unit tests): v3.10+
+
+### Execution Steps
+```bash
+# 1. Start the React frontend (Pyodide browser runtime works out of the box)
+cd "Individual-Projects/UX-Learning Portal/frontend"
+npm install
+npm run dev
+
+# 2. (Optional) Start the local FastAPI Python tracer backend on port 8000
+cd "Individual-Projects/UX-Learning Portal"
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+.venv/bin/uvicorn backend.server:app --reload --port 8000
+
+# 3. Run Python tracer unit tests
+python3 -m unittest discover -s "Individual-Projects/UX-Learning Portal/tools" -p "test_*.py" -v
+```
+* **Access URL**: `http://localhost:5173` (or `http://localhost:8000/api/health` for optional backend)
+
+---
+
+## 📌 Tool: Blueprint App Launcher Hub (`Blueprint-App-Launcher`)
+
+### Overview
+A B.L.A.S.T.-architected, zero-dependency Web Tool & Process Orchestrator that displays all `MyAITesterBlueprint` applications organized by folder-wise tabs (`All Apps`, `Main Projects`, `Individual Projects`, `CLI & Test Suites`). Each app in `Individual-Projects` is rendered in a distinct color, and every runnable web app is assigned a dedicated conflict-free port (`5101–5109` for Main Projects, `5201–5209` for Individual Projects, with automatic `5300+` fallback if a port is occupied externally). Supports one-click Start, Stop, Restart, Start All Web Apps, Stop All, and live log streaming.
+
+### Prerequisites
+* **Python**: v3.9+ (uses Python standard library only; no external `pip` packages required)
+* **Project Dependencies**: Each target app uses its own pre-configured `.venv` or `node_modules`
+
+### Execution Steps
+```bash
+# 1. Navigate to Blueprint App Launcher directory
+cd Blueprint-App-Launcher
+
+# 2. Launch using startup script (default port 5050)
+chmod +x start.sh
+./start.sh
+
+# Or start directly with Python (override port via PORT=xxxx):
+python3 app.py
+
+# Optional CLI mode (list apps, check port availability, or start an app):
+python3 tools/cli.py ports
+python3 tools/cli.py list
+```
+* **Access URL**: `http://localhost:5050` (change with `PORT=xxxx`)
+
+---
+
+## 📌 Individual Project: Yearly Habit & Goal Command Center (`Individual-Projects/Yearly Habit and goal Planner`)
+
+### Overview
+A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx` (`Dec 2025` – `Dec 2026` monthly habit/task trackers + `BONUS Goal Tracker`). Features an aggressive dark-obsidian/crimson/emerald theme, **Yearly Command Center** (KPI rings, monthly trend chart, 365-day heatmap, Top 10 consistent habits), **Monthly Arena** (interactive 31-day habit matrix with live streak & daily progress charts, plus week-filtered Daily Tasks), **Goals War Room** (Areas of Life progress, goal cards with rewards, deadlines, and checkable steps), and optional Excel merge/JSON backup with local persistence in `data/planner_data.json`.
+
+### Prerequisites
+* **Python**: v3.9+ (uses Python standard library only; no external `pip` packages required)
+
+### Execution Steps
+```bash
+# 1. Navigate to Yearly Habit and Goal Planner directory
+cd "Individual-Projects/Yearly Habit and goal Planner"
+
+# 2. (Optional) Re-parse Excel workbook into data/planner_data.json
+python3 tools/parse_workbook.py
+
+# 3. Launch the interactive dashboard server (default port 8765)
+chmod +x start.sh
+./start.sh
+
+# Or start directly with Python (override port via PORT=xxxx):
+python3 tools/server.py
+```
+* **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
+
+---
+
 ## ⚙️ Maintainer Instructions for AI & Contributors
 
 > [!IMPORTANT]

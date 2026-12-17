@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn AI Content Studio — Shivam Namdev</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">in</div>
+        <div>
+          <h1>LinkedIn AI Content Studio</h1>
+          <p class="subtitle">Alternate-Day 9:00 AM Automation · Architecture &amp; Career Insights</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" onclick="openCreateModal()">+ Paste / Create Post</button>
+        <button class="btn btn-primary" id="btnGenerate" onclick="openGenerateModal()">✨ Generate AI Draft</button>
+      </div>
+    </header>
+
+    <section class="stats-row" id="statsRow"></section>
+
+    <nav class="tabs" id="tabsNav">
+      <button class="tab active" data-tab="ready" onclick="switchTab('ready')">Content to be Posted</button>
+      <button class="tab" data-tab="posted" onclick="switchTab('posted')">Posted Content</button>
+      <button class="tab" data-tab="failed" onclick="switchTab('failed')">Failed Content</button>
+      <button class="tab" data-tab="schedule" onclick="switchTab('schedule')">Schedule &amp; Trends</button>
+      <button class="tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
+    </nav>
+
+    <main id="mainContent"></main>
+  </div>
+
+  <!-- Create / Paste / Edit Modal -->
+  <div class="modal-backdrop hidden" id="postModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="postModalTitle">Paste / Create LinkedIn Post</h2>
+        <button class="icon-btn" onclick="closeModal('postModal')">✕</button>
+      </div>
+      <form id="postForm" onsubmit="submitPostForm(event)">
+        <input type="hidden" id="editPostId" />
+        <div class="form-grid">
+          <div class="field">
+            <label>Topic / Title</label>
+            <input type="text" id="fTopic" placeholder="e.g., Designing Deterministic Agentic AI Pipelines" required />
+          </div>
+          <div class="field">
+            <label>Format</label>
+            <select id="fFormat">
+              <option value="text">Text Only</option>
+              <option value="image">Image (Nano Banana)</option>
+              <option value="video">Video (Captioned MP4)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tone</label>
+            <select id="fTone">
+              <option value="practical">Practical</option>
+              <option value="storytelling">Storytelling</option>
+              <option value="technical-yet-accessible">Technical-yet-Accessible</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pillar</label>
+            <select id="fPillar">
+              <option value="architecture_breakdown">Architecture Breakdown</option>
+              <option value="career_insight">Career Insight</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Post Content (Paste or Edit)</label>
+          <textarea id="fPostText" rows="8" placeholder="Paste or write your LinkedIn post here..." required></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Hashtags (space-separated)</label>
+            <input type="text" id="fHashtags" placeholder="#ArtificialIntelligence #SystemArchitecture #AgenticAI" />
+          </div>
+          <div class="field">
+            <label>Schedule For (leave blank for next 9 AM slot)</label>
+            <input type="datetime-local" id="fScheduledFor" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Captions Text (recommended for Video / Visual silent viewing)</label>
+          <input type="text" id="fCaptions" placeholder="Short punchy on-screen captions..." />
+        </div>
+
+        <div class="field" id="mediaPromptGroup">
+          <label>Visual Prompt (for Nano Banana Image/Video generation)</label>
+          <input type="text" id="fMediaPrompt" placeholder="Clean minimal dark-mode AI architecture diagram..." />
+          <label class="checkbox-row" style="margin-top:8px;">
+            <input type="checkbox" id="fGenMedia" />
+            <span>Generate Nano Banana visual now</span>
+          </label>
+        </div>
+
+        <div class="modal-footer" id="createActions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('postModal')">Cancel</button>
+          <button type="submit" class="btn btn-secondary" onclick="document.getElementById('fAction').value='draft'">Save as Draft</button>
+          <button type="submit" class="btn btn-primary" onclick="document.getElementById('fAction').value='schedule'">Save for Next Schedule</button>
+          <button type="submit" class="btn btn-success" onclick="document.getElementById('fAction').value='post_now'">Post Now</button>
+          <input type="hidden" id="fAction" value="schedule" />
+        </div>
+        <div class="modal-footer hidden" id="editActions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('postModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generate AI Draft Modal -->
+  <div class="modal-backdrop hidden" id="genModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>✨ Generate AI Draft</h2>
+        <button class="icon-btn" onclick="closeModal('genModal')">✕</button>
+      </div>
+      <form onsubmit="submitGenerateForm(event)">
+        <div class="field">
+          <label>Format</label>
+          <select id="gFormat">
+            <option value="">Use Default (Settings)</option>
+            <option value="image">Image (Nano Banana)</option>
+            <option value="text">Text Only</option>
+            <option value="video">Video (Captioned MP4)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Pillar</label>
+          <select id="gPillar">
+            <option value="">Auto-Alternate</option>
+            <option value="architecture_breakdown">Architecture Breakdown</option>
+            <option value="career_insight">Career Insight</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tone</label>
+          <select id="gTone">
+            <option value="">Auto-Rotate (3 Tones)</option>
+            <option value="practical">Practical</option>
+            <option value="storytelling">Storytelling</option>
+            <option value="technical-yet-accessible">Technical-yet-Accessible</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Custom Topic (optional — leave blank to auto-pick top AI trend)</label>
+          <input type="text" id="gTopic" placeholder="e.g., Why AI Agents need deterministic guardrails" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('genModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnGenSubmit">Generate Draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blueprint App Launcher — MyAITesterBlueprint</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>Blueprint App Launcher</h1>
+          <p class="subtitle">MyAITesterBlueprint • Folder-Wise Orchestrator &amp; Conflict-Free Port Manager</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="stat-pill" id="runningSummary">
+          <span class="dot"></span>
+          <span id="runningCount">0</span> running
+        </div>
+        <button class="btn btn-primary" id="startAllBtn" title="Start all web apps on conflict-free ports">
+          ▶ Start All Web Apps
+        </button>
+        <button class="btn btn-danger" id="stopAllBtn" title="Stop all running apps">
+          ■ Stop All
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Folder Categories">
+      <button class="tab-btn active" data-tab="all" role="tab">
+        All Apps <span class="tab-count" id="count-all">0</span>
+      </button>
+      <button class="tab-btn" data-tab="main" role="tab">
+        Main Projects <span class="tab-count" id="count-main">0</span>
+      </button>
+      <button class="tab-btn" data-tab="individual" role="tab">
+        Individual Projects <span class="tab-count" id="count-individual">0</span>
+      </button>
+      <button class="tab-btn" data-tab="cli" role="tab">
+        CLI &amp; Test Suites <span class="tab-count" id="count-cli">0</span>
+      </button>
+    </nav>
+
+    <div class="toolbar">
+      <input
+        type="search"
+        id="searchInput"
+        class="search-input"
+        placeholder="Filter by app name, folder, stack, or port..."
+        autocomplete="off"
+      />
+      <div class="port-legend" id="portLegend">
+        Hub running on <code>:5050</code> • Zero-conflict port allocation active
+      </div>
+    </div>
+
+    <main id="appsContainer" class="apps-container"></main>
+  </div>
+
+  <!-- Live Log Drawer -->
+  <aside class="log-drawer hidden" id="logDrawer">
+    <div class="log-header">
+      <div class="log-title">
+        <span class="log-dot" id="logColorDot"></span>
+        <strong id="logAppName">Logs</strong>
+        <span class="log-folder" id="logAppFolder"></span>
+      </div>
+      <div class="log-actions">
+        <button class="btn btn-sm btn-ghost" id="refreshLogsBtn">↻ Refresh</button>
+        <button class="btn btn-sm btn-ghost" id="closeLogsBtn">✕ Close</button>
+      </div>
+    </div>
+    <pre class="log-body" id="logBody">Waiting for logs...</pre>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

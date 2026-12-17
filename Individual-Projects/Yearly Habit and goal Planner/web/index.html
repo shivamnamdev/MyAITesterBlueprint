@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX // Yearly Habit & Goal Command Center</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-flame">🔥</div>
+        <div>
+          <div class="brand-title">APEX <span class="accent-crimson">COMMAND</span></div>
+          <div class="brand-sub">YEARLY HABIT &amp; GOAL EXECUTION SYSTEM</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-view="yearly">
+          <span class="tab-dot"></span> Yearly Command
+        </button>
+        <button class="nav-tab" data-view="monthly">
+          <span class="tab-dot"></span> Monthly Arena
+        </button>
+        <button class="nav-tab" data-view="goals">
+          <span class="tab-dot"></span> Goals War Room
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="urgency-pill" id="urgencyBanner">⚡ EXECUTE TODAY</div>
+        <button class="btn btn-ghost" id="btnSyncModal" title="Optional Excel Sync & Local Backup">
+          ⟳ Sync / Backup
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- ==================== VIEW 1: YEARLY COMMAND ==================== -->
+      <section id="view-yearly" class="view active">
+        <div class="view-header">
+          <div>
+            <h1>YEARLY <span class="accent-crimson">MOMENTUM</span></h1>
+            <p class="subtitle">No zero days. Track every rep, crush every target, dominate the year.</p>
+          </div>
+          <div class="toggle-group" id="yearFilterGroup">
+            <button class="toggle-btn active" data-range="2026">2026 Only</button>
+            <button class="toggle-btn" data-range="all">All (Dec 25 – Dec 26)</button>
+          </div>
+        </div>
+
+        <!-- KPI Rings Row -->
+        <div class="kpi-grid" id="yearlyKpiGrid"></div>
+
+        <!-- Charts Row -->
+        <div class="grid-2col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>MONTHLY EXECUTION TREND</h3>
+                <span class="card-sub">Habit Completion % vs Task Completion %</span>
+              </div>
+              <div class="legend">
+                <span class="leg-item"><i class="dot dot-emerald"></i> Habits %</span>
+                <span class="leg-item"><i class="dot dot-amber"></i> Tasks %</span>
+              </div>
+            </div>
+            <div id="yearlyTrendChart" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>TOP 10 MOST CONSISTENT HABITS</h3>
+                <span class="card-sub">Ranked by total reps &amp; goal adherence</span>
+              </div>
+            </div>
+            <div id="yearlyTopHabits" class="leaderboard"></div>
+          </div>
+        </div>
+
+        <!-- 365-Day Heatmap -->
+        <div class="card mt-20">
+          <div class="card-header">
+            <div>
+              <h3>CONSISTENCY HEATMAP</h3>
+              <span class="card-sub">Every square is a day won or lost. Click any month pill below to jump in.</span>
+            </div>
+            <div class="heatmap-scale">
+              <span>0%</span>
+              <i class="hm-box lv0"></i>
+              <i class="hm-box lv1"></i>
+              <i class="hm-box lv2"></i>
+              <i class="hm-box lv3"></i>
+              <i class="hm-box lv4"></i>
+              <span>100%</span>
+            </div>
+          </div>
+          <div id="yearlyHeatmap" class="heatmap-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: MONTHLY ARENA ==================== -->
+      <section id="view-monthly" class="view">
+        <div class="view-header">
+          <div>
+            <h1 id="monthlyTitle">JANUARY <span class="accent-crimson">2026</span></h1>
+            <p class="subtitle" id="monthlySubtitle">Click any cell to lock in your daily win. Numbers update live.</p>
+          </div>
+          <div class="toggle-group" id="monthlyModeGroup">
+            <button class="toggle-btn active" data-mode="both">Split View</button>
+            <button class="toggle-btn" data-mode="habits">Habits Only</button>
+            <button class="toggle-btn" data-mode="tasks">Tasks Only</button>
+          </div>
+        </div>
+
+        <!-- Month Selector Pills -->
+        <div class="month-pills" id="monthPills"></div>
+
+        <!-- Monthly KPI Strip -->
+        <div class="kpi-grid kpi-4" id="monthlyKpiGrid"></div>
+
+        <!-- Daily Progress Bar Chart -->
+        <div class="card mt-20" id="monthlyChartCard">
+          <div class="card-header">
+            <div>
+              <h3>DAILY PERCENTAGE PROGRESS</h3>
+              <span class="card-sub">Daily habit completion rate across the month</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm" id="btnAddHabit">+ Add Habit</button>
+            </div>
+          </div>
+          <div id="monthlyDailyChart" class="chart-box chart-sm"></div>
+        </div>
+
+        <!-- Habit Matrix -->
+        <div class="card mt-20" id="monthlyHabitsCard">
+          <div class="card-header">
+            <div>
+              <h3>DAILY HABIT MATRIX</h3>
+              <span class="card-sub">Tap cells to toggle completion (✓). Hit your monthly goal.</span>
+            </div>
+          </div>
+          <div class="matrix-scroll">
+            <table class="habit-table" id="habitMatrix"></table>
+          </div>
+        </div>
+
+        <!-- Daily Tasks Section -->
+        <div class="card mt-20" id="monthlyTasksCard">
+          <div class="card-header">
+            <div>
+              <h3>DAILY TASKS EXECUTION</h3>
+              <span class="card-sub">High-leverage daily actions. Filter by week or add new tasks.</span>
+            </div>
+            <div class="task-controls">
+              <div class="toggle-group" id="weekFilterGroup">
+                <button class="toggle-btn active" data-week="ALL">ALL</button>
+                <button class="toggle-btn" data-week="1">W1</button>
+                <button class="toggle-btn" data-week="2">W2</button>
+                <button class="toggle-btn" data-week="3">W3</button>
+                <button class="toggle-btn" data-week="4">W4</button>
+                <button class="toggle-btn" data-week="5">W5</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnAddTask">+ Add Task</button>
+            </div>
+          </div>
+          <div id="tasksGrid" class="tasks-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: GOALS WAR ROOM ==================== -->
+      <section id="view-goals" class="view">
+        <div class="view-header">
+          <div>
+            <h1>GOALS <span class="accent-crimson">WAR ROOM</span></h1>
+            <p class="subtitle">Big targets, concrete steps, earned rewards. Finish what you started.</p>
+          </div>
+          <button class="btn btn-primary" id="btnAddGoal">+ New Goal</button>
+        </div>
+
+        <!-- Areas of Life Summary -->
+        <div class="areas-grid" id="areasGrid"></div>
+
+        <!-- Goal Cards -->
+        <div class="goals-grid mt-20" id="goalsGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalBox">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="btn-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+
