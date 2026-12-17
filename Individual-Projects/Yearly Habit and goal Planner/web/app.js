@@ -40,11 +40,22 @@ async function api(url, method = "GET", body = null) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(url, opts);
+  let res;
+  try {
+    res = await fetch(url, opts);
+  } catch {
+    throw new Error("Can't reach the planner server. Is it running?");
+  }
   const json = await res.json();
+  if (json.error === "Unknown endpoint") throw new Error("The planner server is running old code. Restart it and reload this page.");
   if (!res.ok) throw new Error(json.error || "Request failed");
   return json;
 }
+
+// Most buttons call api() from an async handler; show the failure instead of doing nothing.
+window.addEventListener("unhandledrejection", (e) => {
+  showToast(e.reason?.message || "Something went wrong");
+});
 
 function pct(n, d) {
   return d ? Math.min(100, Math.round((n / d) * 100)) : 0;

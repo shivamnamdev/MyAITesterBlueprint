@@ -18,4 +18,5 @@ Serve the interactive Yearly Habit & Goal Planner SPA (`web/`) and provide deter
 ## Edge Cases
 - All writes use a threading lock + atomic `os.replace` to prevent JSON corruption.
 - Original `.xlsx` is never modified.
+- The UI must show a message when a request fails: server unreachable, or `Unknown endpoint` (the server process is older than the files in `web/` and needs a restart).
 
