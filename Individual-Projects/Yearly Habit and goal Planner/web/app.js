@@ -178,7 +178,7 @@ function renderWeek() {
             <div class="check-row" style="padding:5px 0;font-size:11.5px">
               <div class="check-left">
                 <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleWeeklyTask('${month.id}','${w}','${t.id}')">✓</button>
-                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
+                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeWeeklyTask('${month.id}','${w}','${t.id}')">×</button>
               </div>
             </div>
           `).join("") || `<div class="bento-sub" style="text-align:center;margin-top:16px">No tasks</div>`}
@@ -445,7 +445,7 @@ function renderMatrix() {
             <div class="check-row" style="padding:4px 0;font-size:11.5px">
               <div class="check-left">
                 <button class="circle-chk ${t.done ? "done" : ""}" style="width:15px;height:15px;font-size:9px" onclick="toggleTask('${month.id}','${dKey}','${t.id}')">✓</button>
-                <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span>
+                <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button>
               </div>
             </div>
           `).join("") || `<div class="bento-sub">No tasks</div>`}
@@ -483,7 +483,7 @@ function renderMatrix() {
         <div class="check-row" style="padding:5px 0;font-size:12px">
           <div class="check-left">
             <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleMonthlyTask('${month.id}','${t.id}')">✓</button>
-            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span>
+            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeMonthlyTask('${month.id}','${t.id}')">×</button>
           </div>
         </div>
       `).join("") || `<div class="bento-sub">No monthly tasks in Excel for ${month.label}.</div>`}
@@ -510,7 +510,7 @@ function renderMatrix() {
     const rate = pct(done, h.goal);
     return `
       <tr>
-        <td class="col-habit">${escapeHtml(h.name)}</td>
+        <td class="col-habit"><span class="rm-wrap"><span class="rm-name">${escapeHtml(h.name)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeHabit('${month.id}','${h.id}')">×</button></span></td>
         ${h.days.map((v, dIdx) => `<td><button class="day-cell ${v === 1 ? "done" : ""}" onclick="toggleHabit('${month.id}','${h.id}',${dIdx})">✓</button></td>`).join("")}
         <td><strong>${done}/${h.goal}</strong></td>
         <td><strong>${rate}%</strong></td>
@@ -549,7 +549,7 @@ function renderGoals() {
             <div style="font-weight:900;font-size:16px">${escapeHtml(g.title)}</div>
             <div class="bento-sub">${escapeHtml(g.area)} • 🏆 ${escapeHtml(g.reward || "Reward")}</div>
           </div>
-          <button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button>
+          <div class="rm-group"><button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoal('${g.id}')">×</button></div>
         </div>
         <div class="thin-bar" style="margin:8px 0"><div class="thin-bar-fill" style="width:${p}%"></div></div>
         <div class="bento-sub" style="margin-bottom:8px">${done}/${g.steps.length} steps (${p}%)</div>
@@ -557,7 +557,7 @@ function renderGoals() {
           <div class="check-row">
             <div class="check-left">
               <button class="circle-chk ${s.done ? "done" : ""}" onclick="toggleGoalStep('${g.id}','${s.id}')">✓</button>
-              <span class="row-title ${s.done ? "done" : ""}">${escapeHtml(s.text)}</span>
+              <span class="row-title ${s.done ? "done" : ""}">${escapeHtml(s.text)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoalStep('${g.id}','${s.id}')">×</button>
             </div>
           </div>
         `).join("")}

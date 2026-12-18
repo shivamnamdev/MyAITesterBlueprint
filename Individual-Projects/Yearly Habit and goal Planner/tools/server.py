@@ -46,8 +46,16 @@ def save_data(data: dict[str, Any]) -> None:
     parse_workbook.save_json_atomic(data, DATA_FILE)
 
 
+def bury(data: dict[str, Any], kind: str, key: str) -> None:
+    """Remember a deleted Excel-origin item so Merge from Excel does not bring it back."""
+    lst = data.setdefault("deleted", {}).setdefault(kind, [])
+    if key not in lst:
+        lst.append(key)
+
+
 def merge_from_excel(current: dict[str, Any], fresh: dict[str, Any]) -> dict[str, Any]:
     """Merge new months/habits/tasks/goals from Excel without overwriting local completions."""
+    gone = current.get("deleted", {})
     existing_months = {m["id"]: m for m in current.get("months", [])}
     for fm in fresh.get("months", []):
         mid = fm["id"]
@@ -57,18 +65,18 @@ def merge_from_excel(current: dict[str, Any], fresh: dict[str, Any]) -> dict[str
             em = existing_months[mid]
             existing_habit_names = {h["name"]: h for h in em.get("habits", [])}
             for fh in fm.get("habits", []):
-                if fh["name"] not in existing_habit_names:
+                if fh["name"] not in existing_habit_names and f"{mid}|{fh['name']}" not in gone.get("habits", []):
                     em["habits"].append(fh)
             for date_key, f_tasks in fm.get("tasks_by_date", {}).items():
                 e_tasks = em.setdefault("tasks_by_date", {}).setdefault(date_key, [])
                 existing_titles = {t["title"] for t in e_tasks}
                 for ft in f_tasks:
-                    if ft["title"] not in existing_titles:
+                    if ft["title"] not in existing_titles and f"{date_key}|{ft['title']}" not in gone.get("tasks", []):
                         e_tasks.append(ft)
 
     existing_goal_titles = {g["title"] for g in current.get("goals", [])}
     for fg in fresh.get("goals", []):
-        if fg["title"] not in existing_goal_titles:
+        if fg["title"] not in existing_goal_titles and fg["title"] not in gone.get("goals", []):
             current.setdefault("goals", []).append(fg)
 
     current["months"] = sorted(existing_months.values(), key=lambda m: (m["year"], m["month"]))
@@ -177,7 +185,12 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 hid = body.get("habit_id")
                 for m in data["months"]:
                     if m["id"] == mid:
-                        m["habits"] = [h for h in m["habits"] if h["id"] != hid]
+                        habit = next((h for h in m["habits"] if h["id"] == hid), None)
+                        if habit is None:
+                            self._send_json(404, {"error": "Habit not found"})
+                            return
+                        m["habits"].remove(habit)
+                        bury(data, "habits", f"{mid}|{habit['name']}")
                         save_data(data)
                         self._send_json(200, {"ok": True, "data": data})
                         return
@@ -226,13 +239,15 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 tid = body.get("task_id")
                 for m in data["months"]:
                     if m["id"] == mid:
-                        if date_key in m.get("tasks_by_date", {}):
-                            m["tasks_by_date"][date_key] = [
-                                t for t in m["tasks_by_date"][date_key] if t["id"] != tid
-                            ]
-                            save_data(data)
-                            self._send_json(200, {"ok": True, "data": data})
-                            return
+                        day = m.get("tasks_by_date", {}).get(date_key, [])
+                        task = next((t for t in day if t["id"] == tid), None)
+                        if task is None:
+                            break
+                        day.remove(task)
+                        bury(data, "tasks", f"{date_key}|{task['title']}")
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
                 self._send_json(404, {"error": "Task not found"})
                 return
 
@@ -270,6 +285,34 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         self._send_json(200, {"ok": True, "data": data})
                         return
                 self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/weekly_task/delete":
+                for m in data["months"]:
+                    if m["id"] == body.get("month_id"):
+                        lst = m.get("weekly_tasks", {}).get(body.get("week_key"), [])
+                        task = next((t for t in lst if t["id"] == body.get("task_id")), None)
+                        if task is None:
+                            break
+                        lst.remove(task)
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Weekly task not found"})
+                return
+
+            if parsed.path == "/api/monthly_task/delete":
+                for m in data["months"]:
+                    if m["id"] == body.get("month_id"):
+                        lst = m.get("monthly_tasks", [])
+                        task = next((t for t in lst if t["id"] == body.get("task_id")), None)
+                        if task is None:
+                            break
+                        lst.remove(task)
+                        save_data(data)
+                        self._send_json(200, {"ok": True, "data": data})
+                        return
+                self._send_json(404, {"error": "Monthly task not found"})
                 return
 
             if parsed.path == "/api/monthly_task/toggle":
@@ -325,6 +368,12 @@ class PlannerHandler(BaseHTTPRequestHandler):
                             for s in g.get("steps", []):
                                 if s["id"] == sid:
                                     s["done"] = not s["done"]
+                        if "remove_step_id" in body:
+                            steps = g.get("steps", [])
+                            if not any(s["id"] == body["remove_step_id"] for s in steps):
+                                self._send_json(404, {"error": "Step not found"})
+                                return
+                            g["steps"] = [s for s in steps if s["id"] != body["remove_step_id"]]
                         if "add_step_text" in body and str(body["add_step_text"]).strip():
                             g.setdefault("steps", []).append({
                                 "id": f"{gid}-s{int(dt.datetime.now().timestamp() * 1000)}",
@@ -335,6 +384,17 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         self._send_json(200, {"ok": True, "data": data})
                         return
                 self._send_json(404, {"error": "Goal not found"})
+                return
+
+            if parsed.path == "/api/goal/delete":
+                goal = next((g for g in data.get("goals", []) if g["id"] == body.get("goal_id")), None)
+                if goal is None:
+                    self._send_json(404, {"error": "Goal not found"})
+                    return
+                data["goals"].remove(goal)
+                bury(data, "goals", goal["title"])
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
                 return
 
             if parsed.path == "/api/goal/add":
@@ -431,6 +491,17 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         self._send_json(200, {"ok": True, "data": data})
                         return
                 self._send_json(404, {"error": "Quest not found"})
+                return
+
+            if parsed.path == "/api/quest/delete":
+                quests = data.get("side_quests", [])
+                quest = next((q for q in quests if q["id"] == body.get("quest_id")), None)
+                if quest is None:
+                    self._send_json(404, {"error": "Quest not found"})
+                    return
+                quests.remove(quest)
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
                 return
 
             if parsed.path == "/api/quest/add":

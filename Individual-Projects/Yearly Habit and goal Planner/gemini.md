@@ -85,6 +85,11 @@
       }
     }
   },
+  "deleted": {
+    "habits": ["2026-12|Make the bed"],
+    "tasks": ["2026-12-17|Pay at all ends"],
+    "goals": ["PAY OFF CREDIT CARD DEBT"]
+  },
   "energy_logs": {
     "2026-12-17": "beast"
   },
@@ -106,3 +111,4 @@
 - `2026-12-17`: Added Flow & Gamification extensions (`energy_logs`, `side_quests`, conversational command bar, task rollover, medals, PWA).
 - `2026-12-17`: Rebuilt Today view (`web/today.js`, `web/today.css`, SOP 04); documented `vitals` schema incl. new `vitals.book`. Today view and command bar are pinned to the local current month.
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
+- `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.

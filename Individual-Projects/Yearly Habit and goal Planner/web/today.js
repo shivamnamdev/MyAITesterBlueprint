@@ -243,6 +243,7 @@
               <span class="t-title clip" title="${esc(h.name)}">${esc(h.name)}</span>
               <span class="t-trail">${trail}</span>
               <span class="t-days ${s ? "" : "zero"}">${s}d</span>
+              <button class="t-x" data-act="habit-remove" data-id="${esc(h.id)}" aria-label="Remove habit">×</button>
             </div>`;
         }).join("") || `<div class="t-empty">No habits for this month.</div>`}
       </div>`);
@@ -280,6 +281,7 @@
           <div class="t-row">
             ${chk(t.done, "list-toggle", `data-id="${esc(t.id)}"`)}
             <span class="t-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
+            <button class="t-x" data-act="list-remove" data-id="${esc(t.id)}" aria-label="Remove from the list">×</button>
           </div>`).join("") || `<div class="t-empty">Things to get to this month, no date needed.</div>`}
       </div>
       <input class="t-input slim" data-enter="list-add" placeholder="+ Add to the list" />`);
@@ -314,9 +316,10 @@
     const qDone = quests.filter((q) => (q.completed_dates || []).includes(date)).length;
     card("#todayQuests", "bolt", "SIDE QUESTS", `${qDone}/${quests.length} today`, `
       <div class="t-quests">
+        ${quests.length ? "" : `<div class="t-empty">No side quests.</div>`}
         ${quests.map((q) => {
           const on = (q.completed_dates || []).includes(date);
-          return `<button class="${on ? "on" : ""}" data-act="quest" data-id="${esc(q.id)}">${on ? "✓" : "+"} ${esc(q.title)} <b>${Number(q.xp) || 0} XP</b></button>`;
+          return `<span class="t-quest ${on ? "on" : ""}"><button data-act="quest" data-id="${esc(q.id)}">${on ? "✓" : "+"} ${esc(q.title)} <b>${Number(q.xp) || 0} XP</b></button><button class="t-x" data-act="quest-remove" data-id="${esc(q.id)}" aria-label="Remove side quest">×</button></span>`;
         }).join("")}
       </div>`);
 
@@ -331,6 +334,9 @@
     "task-delete": (el) => post("/api/task/delete", { month_id: monthId(), date: todayIso(), task_id: el.dataset.id }),
     "habit-toggle": (el) => post("/api/habit/toggle", { month_id: monthId(), habit_id: el.dataset.id, day_index: new Date().getDate() - 1 }),
     "list-toggle": (el) => post("/api/monthly_task/toggle", { month_id: monthId(), task_id: el.dataset.id }),
+    "habit-remove": (el) => removeHabit(monthId(), el.dataset.id),
+    "list-remove": (el) => removeMonthlyTask(monthId(), el.dataset.id),
+    "quest-remove": (el) => removeQuest(el.dataset.id),
     "quest": (el) => post("/api/quest/toggle", { quest_id: el.dataset.id, date: todayIso() }),
     "level": (el) => vital({ [el.dataset.k]: el.dataset.v }),
     "open-year": () => switchView("year"),

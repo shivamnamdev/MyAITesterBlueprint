@@ -17,7 +17,7 @@
 ## 3. Side Quests & 7-Day Sprints
 - Stored in `data.side_quests`: each quest has `id`, `title`, `xp`, `kind` (`"daily"` | `"sprint7"`), `completed_dates` (`["YYYY-MM-DD", ...]`).
 - `POST /api/quest/toggle` toggles `today` in `completed_dates`.
-- `POST /api/quest/add` creates a new custom quest.
+- `POST /api/quest/add` creates a new custom quest. `POST /api/quest/delete` removes one; an empty list stays empty (defaults are seeded only when `side_quests` is missing).
 
 ## 4. Trophy & Medal Vault (Deterministic)
 - Computed dynamically on the client from `months`, `goals`, `energy_logs`, and `side_quests`:

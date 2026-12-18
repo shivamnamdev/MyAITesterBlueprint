@@ -31,3 +31,10 @@
 ## 2026-12-17 — Overwrite protection
 - `tools/parse_workbook.py` refuses to run from the CLI when `data/planner_data.json` already exists.
 - Removed `reset` mode from `POST /api/sync/excel`; only `merge` is accepted.
+
+## 2026-12-18 — Removing items
+- Everything addable is now removable: habits, daily/weekly/monthly tasks, goals, goal steps, side quests (SOP 06, `web/remove.js`).
+- Habits, goals and quests ask for confirmation; the rest remove immediately.
+- Deleted Excel-origin items are tombstoned in `data.deleted` so Merge from Excel does not bring them back.
+- Fixed: deleting every side quest re-seeded the defaults.
+- Verified with real mouse clicks against a copy of the data (31 checks).

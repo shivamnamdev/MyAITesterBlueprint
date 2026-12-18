@@ -21,7 +21,7 @@ def ensure_flow_fields(data: dict[str, Any]) -> dict[str, Any]:
     """Ensure energy_logs and side_quests exist in planner data."""
     if "energy_logs" not in data or not isinstance(data["energy_logs"], dict):
         data["energy_logs"] = {}
-    if "side_quests" not in data or not isinstance(data["side_quests"], list) or len(data["side_quests"]) == 0:
+    if not isinstance(data.get("side_quests"), list):
         data["side_quests"] = [dict(q, completed_dates=list(q["completed_dates"])) for q in DEFAULT_SIDE_QUESTS]
     return data
 
