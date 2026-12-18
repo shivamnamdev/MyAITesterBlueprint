@@ -32,14 +32,18 @@
 - [x] Update `EXECUTION_STEPS.md` in `MyAITesterBlueprint` root per repo policy
 - [x] Keep the Maintenance Log in `gemini.md` current
 
-### 5b. Cloud: Vercel (NOT STARTED, waiting on credentials)
-Decision (2026-12-18): deploy to **Vercel**. Credentials will be supplied in `.env` (gitignored; never committed, never printed).
-- [ ] Receive `.env` (expected: a Vercel token, plus project/team ids if needed) and verify it with a read-only call
-- [ ] Decide the persistence store (see `findings.md` section 8). The local JSON file cannot be the store on Vercel
-- [ ] Decide access control. The data is personal and a Vercel URL is public by default
-- [ ] Define the runtime shape (static `web/` + API functions) in an SOP **before** any code (SOP 08; SOP 07 is the Month view)
-- [ ] Deploy a preview, verify it with the same click tests used locally, then promote
-- [ ] Add the deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
+### 5b. Cloud: Vercel + multi-user login (DESIGNED, not built; SOP 08)
+Decisions (2026-12-18): deploy to **Vercel**; **Supabase** for email/password login and storage (one JSON document per user, row-level security); new users start with an empty planner and the Start-a-month flow; the owner's workbook data is imported into the owner's account only. Credentials go in gitignored `.env`; never committed, never printed.
+- [x] Decisions made, SOP `architecture/08_cloud_multi_user.md` written
+- [ ] User creates a Supabase project and supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, JWT secret and a `VERCEL_TOKEN` in `.env`; verify each with a read-only call
+- [ ] Run the SQL from SOP 08 (table + RLS policies)
+- [ ] `gemini.md`: cloud schema note (done with the SOP); `tools/store.py` (FileStore, SupabaseStore); refactor `server.py` onto the store; JWT verification
+- [ ] `start_month` on an empty planner (update SOP 05 + tests first)
+- [ ] `web/auth.js` login screen, bearer header, hide Excel merge in cloud mode
+- [ ] Tests 1-4 of the SOP (two-user isolation with a fake store), then `vercel.json` + `api/index.py`
+- [ ] Preview deploy, two-account isolation test over HTTP, click tests
+- [ ] `tools/import_user_data.py`, import the owner's data, promote to production
+- [ ] Add deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
 
 ## Phase 6: Iteration after launch (2026-12-17 and 2026-12-18)
 - [x] Flow & Gamification: command bar, energy, side quests, PWA (SOP 03)
