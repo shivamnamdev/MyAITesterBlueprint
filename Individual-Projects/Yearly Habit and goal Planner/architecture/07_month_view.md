@@ -1,0 +1,28 @@
+# SOP 07 — Month View
+
+Code: `web/month_view.js` (rendering), `web/month_logic.js` (pure calendar/weekday maths, unit-tested). Month ids are `YYYY-MM`; dates are local `YYYY-MM-DD`.
+
+## Layout, top to bottom
+1. **Month pills** (plus "Start <month>" when offered, SOP 05).
+2. **Row 1 (three tiles):** `DAILY SUMMARY` · `DAILY HABIT CONSISTENCY WAVE` · `DAILY TASKS`.
+3. **Row 2 (three tiles):** `MONTHLY TASKS` (donut) · `<MON YYYY> — MONTHLY TASKS` (checklist) · `<MON YYYY> — MONTHLY ACCOMPLISHMENT`.
+4. **Slider with two tabs.** Selecting a tab slides the panels left or right (150–300 ms, none under `prefers-reduced-motion`):
+   - **DAILY TASKS CALENDAR**
+   - **DAY HABIT MATRIX**
+
+   The selected tab is kept while the user switches months. The hidden panel is `inert`, so it cannot be tabbed into. Left/Right/Home/End move between tabs.
+
+## Daily Tasks Calendar
+- Weeks run **Monday to Sunday**, so Sunday is always the 7th tile of a row.
+- The 1st of the month sits in the column of its real weekday. Tiles before the 1st and after the last day are blank. Rows are always 7 wide.
+- Each day tile shows the date, `done/total`, and that day's tasks (check circle, title, remove button). Today is highlighted; Saturday and Sunday are tinted.
+- Only dates inside the month appear in the grid. A sheet can hold rows dated in another month (see `findings.md` section 7); they are listed under the grid in a collapsed "dated outside this month" group, still tickable and removable. Nothing is hidden or dropped, and the Daily Tasks tile still counts every task in the sheet.
+
+## Day Habit Matrix
+- `TOP 10 MOST CONSISTENT` and `TOP 10 LEAST CONSISTENT` side by side, above the matrix. Rate = ticks ÷ goal, capped at 100%.
+- The matrix header copies the workbook: a `WEEK 1..5` row (7-day blocks from day 1), a row with the **weekday letter** (`M T W T F S S`), then the day number. The full weekday name is in each letter's tooltip.
+- The letters come from the calendar, not from the workbook at run time. `tests/test_weekday_header_matches_excel.py` proves they equal the workbook's own letters for every month sheet.
+
+## Rules
+- No data schema change and no new endpoints. Toggling and removing reuse the existing task and habit endpoints.
+- All figures are computed from the month's raw arrays (`gemini.md`: no guessed logic).

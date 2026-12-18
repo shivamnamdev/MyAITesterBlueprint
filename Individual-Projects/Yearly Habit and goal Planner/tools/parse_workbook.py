@@ -78,6 +78,16 @@ def excel_serial_to_iso(serial: float) -> str:
     return (base + dt.timedelta(days=int(round(serial)))).isoformat()
 
 
+DAY_TEXT_RE = re.compile(r"^\s*\d{1,2}\s*-\s*[A-Za-z]+\.?\s*$")
+
+
+def is_day_header(val: Any) -> bool:
+    """True for a daily-task date header: an Excel serial date or text like '1 -Sept'."""
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return 45000 <= float(val) <= 50000
+    return isinstance(val, str) and bool(DAY_TEXT_RE.match(val))
+
+
 def load_shared_strings(z: zipfile.ZipFile) -> list[str]:
     if "xl/sharedStrings.xml" not in z.namelist():
         return []
@@ -198,25 +208,29 @@ def parse_monthly_sheet(sheet_name: str, cells: dict[tuple[int, int], Any]) -> d
     task_day_cols = [2, 9, 16, 23, 30, 37, 44]  # B, I, P, W, AD, AK, AR
     max_row = max((r for r, _ in cells.keys()), default=60)
     task_counter = 1
+    header_no = 0  # the Nth date header is day N of this sheet's month (SOP 01)
     for r in range(58, min(106, max_row + 1)):
         for c in task_day_cols:
-            val = cells.get((r, c))
-            if isinstance(val, (int, float)) and 45000 <= float(val) <= 50000:
-                iso_date = excel_serial_to_iso(float(val))
-                day_tasks = tasks_by_date.setdefault(iso_date, [])
-                for offset in range(1, 8):
-                    title = cells.get((r + offset, c + 1))
-                    if title is not None and str(title).strip() != "":
-                        title_str = str(title).strip()
-                        if title_str.upper().startswith("TOTAL TASKS"):
-                            continue
-                        done = bool(to_binary(cells.get((r + offset, c), 0)))
-                        day_tasks.append({
-                            "id": f"{iso_date}-t{task_counter}",
-                            "title": title_str,
-                            "done": done,
-                        })
-                        task_counter += 1
+            if not is_day_header(cells.get((r, c))):
+                continue
+            header_no += 1
+            if header_no > days_in_month:
+                continue
+            iso_date = f"{month_id}-{header_no:02d}"
+            day_tasks = tasks_by_date.setdefault(iso_date, [])
+            for offset in range(1, 8):
+                title = cells.get((r + offset, c + 1))
+                if title is not None and str(title).strip() != "":
+                    title_str = str(title).strip()
+                    if title_str.upper().startswith("TOTAL TASKS"):
+                        continue
+                    done = bool(to_binary(cells.get((r + offset, c), 0)))
+                    day_tasks.append({
+                        "id": f"{iso_date}-t{task_counter}",
+                        "title": title_str,
+                        "done": done,
+                    })
+                    task_counter += 1
 
     # Monthly Tasks (Rows 106..123, columns I/J and P/Q)
     monthly_tasks: list[dict[str, Any]] = []

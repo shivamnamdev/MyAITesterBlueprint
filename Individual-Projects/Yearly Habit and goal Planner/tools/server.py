@@ -53,6 +53,38 @@ def bury(data: dict[str, Any], kind: str, key: str) -> None:
         lst.append(key)
 
 
+def repair_misdated_tasks(month: dict[str, Any], gone: dict[str, Any]) -> int:
+    """Move tasks filed under a date outside their month onto the same day number of the month (SOP 01).
+
+    Older parsers read stale or text date headers, so Nov/Dec rows were stored under 2026-10-DD.
+    Returns how many tasks were moved. Stored `done` flags win; tombstoned tasks are dropped.
+    """
+    prefix = f"{month['id']}-"
+    days = month.get("days_in_month", 31)
+    tbd = month.get("tasks_by_date") or {}
+    buried = set(gone.get("tasks", []))
+    moved = 0
+    for old_key in [k for k in tbd if not k.startswith(prefix)]:
+        day = old_key[-2:]
+        if not (day.isdigit() and 1 <= int(day) <= days):
+            continue  # not a recognisable day: leave it alone
+        new_key = f"{prefix}{day}"
+        target = tbd.setdefault(new_key, [])
+        titles = {t["title"] for t in target}
+        for t in tbd.pop(old_key):
+            if f"{old_key}|{t['title']}" in buried or f"{new_key}|{t['title']}" in buried:
+                continue
+            if t["title"] in titles:
+                continue
+            target.append({**t, "id": f"{new_key}-t{len(target) + 1}-m"})
+            titles.add(t["title"])
+            moved += 1
+        if not target:
+            tbd.pop(new_key, None)
+    month["tasks_by_date"] = dict(sorted(tbd.items()))
+    return moved
+
+
 def merge_from_excel(current: dict[str, Any], fresh: dict[str, Any]) -> dict[str, Any]:
     """Merge new months/habits/tasks/goals from Excel without overwriting local completions."""
     gone = current.get("deleted", {})
@@ -63,6 +95,7 @@ def merge_from_excel(current: dict[str, Any], fresh: dict[str, Any]) -> dict[str
             existing_months[mid] = fm
         else:
             em = existing_months[mid]
+            repair_misdated_tasks(em, gone)
             existing_habit_names = {h["name"]: h for h in em.get("habits", [])}
             for fh in fm.get("habits", []):
                 if fh["name"] not in existing_habit_names and f"{mid}|{fh['name']}" not in gone.get("habits", []):

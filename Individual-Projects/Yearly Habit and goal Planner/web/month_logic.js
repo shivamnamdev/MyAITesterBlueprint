@@ -1,0 +1,42 @@
+/* Pure calendar and weekday maths for the Month view. SOP: architecture/07_month_view.md */
+(function (root) {
+  const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const SHORT = WEEKDAYS.map((d) => d.slice(0, 3));
+  const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+
+  /** Monday = 0 ... Sunday = 6. `month` is 1-12. */
+  function weekdayIndex(year, month, day) {
+    return (new Date(year, month - 1, day).getDay() + 6) % 7;
+  }
+
+  function daysIn(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  /** Rows of 7: a day number, or null for a tile outside the month. Monday-first. */
+  function calendarWeeks(year, month) {
+    const cells = Array(weekdayIndex(year, month, 1)).fill(null);
+    for (let d = 1; d <= daysIn(year, month); d++) cells.push(d);
+    while (cells.length % 7) cells.push(null);
+    const weeks = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+  }
+
+  /** The workbook's WEEK 1..5 blocks: 7 days each, counted from day 1. */
+  function weekGroups(daysInMonth) {
+    const groups = [];
+    for (let start = 1, n = 1; start <= daysInMonth; start += 7, n++) {
+      groups.push({ n, start, end: Math.min(start + 6, daysInMonth) });
+    }
+    return groups;
+  }
+
+  const api = {
+    WEEKDAYS, SHORT, LETTERS, weekdayIndex, daysIn, calendarWeeks, weekGroups,
+    weekdayLetter: (y, m, d) => LETTERS[weekdayIndex(y, m, d)],
+    weekdayName: (y, m, d) => WEEKDAYS[weekdayIndex(y, m, d)],
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.MonthLogic = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -37,7 +37,7 @@ Decision (2026-12-18): deploy to **Vercel**. Credentials will be supplied in `.e
 - [ ] Receive `.env` (expected: a Vercel token, plus project/team ids if needed) and verify it with a read-only call
 - [ ] Decide the persistence store (see `findings.md` section 8). The local JSON file cannot be the store on Vercel
 - [ ] Decide access control. The data is personal and a Vercel URL is public by default
-- [ ] Define the runtime shape (static `web/` + API functions) in an SOP **before** any code (SOP 07)
+- [ ] Define the runtime shape (static `web/` + API functions) in an SOP **before** any code (SOP 08; SOP 07 is the Month view)
 - [ ] Deploy a preview, verify it with the same click tests used locally, then promote
 - [ ] Add the deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
 
@@ -54,6 +54,6 @@ Decision (2026-12-18): deploy to **Vercel**. Credentials will be supplied in `.e
 
 ## Open items
 - [ ] Record the original Phase 1 Discovery answers (they were not saved in `findings.md`)
-- [ ] Decide whether Excel-origin rows filed under the wrong month should be repaired (`findings.md` section 7)
+- [x] Excel-origin rows filed under the wrong month: fixed in the parser (dates by header position) and repaired on Excel merge (SOP 01); Sept text dates now read
 - [ ] Merge the two energy stores (`gemini.md` schema notes)
 - [ ] 5b: Vercel
