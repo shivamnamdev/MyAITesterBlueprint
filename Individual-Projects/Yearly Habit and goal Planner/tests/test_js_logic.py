@@ -1,0 +1,19 @@
+"""Runs the JavaScript unit tests (calendar maths) with Node's built-in runner."""
+
+import shutil
+import subprocess
+import unittest
+
+from tests.helpers import PROJECT
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class JsLogicTests(unittest.TestCase):
+    def test_month_logic(self):
+        r = subprocess.run(["node", "--test", "tests/month_logic.test.js"], cwd=PROJECT,
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,6 +4,7 @@ const state = {
   activeView: "today",
   selectedMonthId: "2026-01",
   weekSelect: "ALL",
+  monthSub: "calendar",
 };
 
 const $ = (s) => document.querySelector(s);
@@ -422,7 +423,7 @@ function renderMatrix() {
   `;
 
   $("#monthAccomplishmentDonut").innerHTML = `
-    <div class="bento-head"><span class="bento-label">MONTHLY ACCOMPLISHMENT</span></div>
+    <div class="bento-head"><span class="bento-label">${month.label.toUpperCase()} — MONTHLY ACCOMPLISHMENT</span></div>
     <div style="display:grid;place-items:center;margin:6px 0">${svgRing(overallRate, 102, "overall")}</div>
     <table class="metric-table">
       <tbody>
@@ -432,28 +433,7 @@ function renderMatrix() {
     </table>
   `;
 
-  // 5. Day-by-Day Calendar Task Grid
-  const calEntries = Object.entries(tbd);
-  $("#monthCalLabel").textContent = `${calEntries.length} scheduled days`;
-  $("#monthCalGrid").innerHTML = calEntries.map(([dKey, list]) => {
-    const done = list.filter((t) => t.done).length;
-    return `
-      <div class="cal-day-box">
-        <div>
-          <div class="cal-day-head">${dKey}</div>
-          ${list.map((t) => `
-            <div class="check-row" style="padding:4px 0;font-size:11.5px">
-              <div class="check-left">
-                <button class="circle-chk ${t.done ? "done" : ""}" style="width:15px;height:15px;font-size:9px" onclick="toggleTask('${month.id}','${dKey}','${t.id}')">✓</button>
-                <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button>
-              </div>
-            </div>
-          `).join("") || `<div class="bento-sub">No tasks</div>`}
-        </div>
-        <div class="cal-day-foot">TOTAL TASKS &nbsp; ${done} / ${list.length}</div>
-      </div>
-    `;
-  }).join("") || `<div class="bento-sub">No daily calendar tasks logged for ${month.label}.</div>`;
+  renderMonthCalendar(month);
 
   // 6. Monthly Tasks Donut + 2-Col Checklist + Least 10 Consistent
   const mTasks = month.monthly_tasks || [];
@@ -502,22 +482,8 @@ function renderMatrix() {
     `).join("") || `<div class="bento-sub">No habits</div>`}
   `;
 
-  // 7. Full 31-Day Habit Matrix
-  $("#matrixTitle").textContent = `${month.label.toUpperCase()} — 31-DAY HABIT MATRIX`;
-  const dayHeaders = Array.from({ length: month.days_in_month }, (_, i) => `<th>${i + 1}</th>`).join("");
-  const rows = month.habits.map((h) => {
-    const done = h.days.reduce((a, b) => a + b, 0);
-    const rate = pct(done, h.goal);
-    return `
-      <tr>
-        <td class="col-habit"><span class="rm-wrap"><span class="rm-name">${escapeHtml(h.name)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeHabit('${month.id}','${h.id}')">×</button></span></td>
-        ${h.days.map((v, dIdx) => `<td><button class="day-cell ${v === 1 ? "done" : ""}" onclick="toggleHabit('${month.id}','${h.id}',${dIdx})">✓</button></td>`).join("")}
-        <td><strong>${done}/${h.goal}</strong></td>
-        <td><strong>${rate}%</strong></td>
-      </tr>
-    `;
-  }).join("");
-  $("#habitMatrix").innerHTML = `<thead><tr><th class="col-habit">HABIT</th>${dayHeaders}<th>GOAL</th><th>%</th></tr></thead><tbody>${rows}</tbody>`;
+  renderMonthMatrix(month);
+  setMonthSub(state.monthSub || "calendar", false);
 }
 
 window.toggleMonthlyTask = async (mid, tid) => {

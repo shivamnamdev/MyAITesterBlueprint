@@ -120,47 +120,56 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 4: MONTH (EXCEL MONTHLY DASHBOARD) ==================== -->
+    <!-- ==================== VIEW 4: MONTH (SOP 07) ==================== -->
     <section id="view-matrix" class="view">
       <div class="month-pills" id="monthPills"></div>
 
-      <!-- Top Row: Daily Summary Donut + Daily Area Chart + Top 10 Consistent -->
-      <div class="month-top-grid">
+      <div class="month-row">
         <div class="bento" id="monthDailySummaryCard"></div>
         <div class="bento" id="monthAreaChartCard"></div>
-        <div class="bento" id="monthTop10Card"></div>
+        <div class="bento" id="monthDailyTasksDonut"></div>
       </div>
 
-      <!-- Middle Row: Daily Tasks Donut + Accomplishment Donut | Day-by-Day Calendar Task Grid -->
-      <div class="month-mid-grid">
-        <div class="month-left-donuts">
-          <div class="bento" id="monthDailyTasksDonut"></div>
-          <div class="bento" id="monthAccomplishmentDonut"></div>
-        </div>
-        <div class="bento">
-          <div class="bento-head">
-            <span class="bento-label">▦ DAILY TASKS CALENDAR</span>
-            <span class="bento-sub" id="monthCalLabel">Day-by-day tasks from Excel</span>
-          </div>
-          <div class="month-cal-grid" id="monthCalGrid"></div>
-        </div>
-      </div>
-
-      <!-- Bottom Row: Monthly Tasks Donut + Monthly Tasks Checklist + Least Consistent + Notes -->
-      <div class="month-bot-grid">
+      <div class="month-row month-row-2">
         <div class="bento" id="monthTasksDonut"></div>
         <div class="bento" id="monthTasksChecklistCard"></div>
-        <div class="bento" id="monthLeast10Card"></div>
+        <div class="bento" id="monthAccomplishmentDonut"></div>
       </div>
 
-      <!-- Full 31-Day Habit Matrix -->
-      <div class="bento" style="margin-top:14px">
-        <div class="bento-head">
-          <span class="bento-label" id="matrixTitle">MONTHLY HABIT MATRIX</span>
-          <button class="btn-sort" id="btnAddHabit">+ Add Habit</button>
-        </div>
-        <div class="matrix-scroll">
-          <table class="habit-table" id="habitMatrix"></table>
+      <div class="month-tabs" role="tablist" aria-label="Month detail" id="monthTabs">
+        <span class="month-tab-slider" id="monthTabSlider" aria-hidden="true"></span>
+        <button class="month-tab" role="tab" id="tabCalendar" data-sub="calendar" aria-controls="panelCalendar" type="button">DAILY TASKS CALENDAR</button>
+        <button class="month-tab" role="tab" id="tabMatrix" data-sub="matrix" aria-controls="panelMatrix" type="button">DAY HABIT MATRIX</button>
+      </div>
+
+      <div class="month-slider" id="monthSlider">
+        <div class="month-slider-track" id="monthSliderTrack">
+          <div class="month-panel" id="panelCalendar" role="tabpanel" aria-labelledby="tabCalendar">
+            <div class="bento">
+              <div class="bento-head">
+                <span class="bento-label" id="monthCalTitle">DAILY TASKS CALENDAR</span>
+                <span class="bento-sub" id="monthCalLabel"></span>
+              </div>
+              <div class="cal-weekdays" id="monthCalWeekdays"></div>
+              <div class="cal-grid" id="monthCalGrid"></div>
+              <div id="monthCalOutside"></div>
+            </div>
+          </div>
+          <div class="month-panel" id="panelMatrix" role="tabpanel" aria-labelledby="tabMatrix">
+            <div class="month-rank-row">
+              <div class="bento" id="monthTop10Card"></div>
+              <div class="bento" id="monthLeast10Card"></div>
+            </div>
+            <div class="bento" style="margin-top:14px">
+              <div class="bento-head">
+                <span class="bento-label" id="matrixTitle">DAY HABIT MATRIX</span>
+                <button class="btn-sort" id="btnAddHabit">+ Add Habit</button>
+              </div>
+              <div class="matrix-scroll">
+                <table class="habit-table" id="habitMatrix"></table>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -188,9 +197,11 @@
     </div>
   </div>
   <div class="toast" id="toast"></div>
+  <script src="/month_logic.js"></script>
   <script src="/app.js"></script>
   <script src="/remove.js"></script>
   <script src="/today.js"></script>
   <script src="/new_month.js"></script>
+  <script src="/month_view.js"></script>
 </body>
 </html>
