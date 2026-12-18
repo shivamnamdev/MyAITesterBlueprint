@@ -17,7 +17,7 @@ browser (web/ static)  --Bearer <Supabase access token>-->  Vercel Python functi
 ```
 - **Static front end:** `web/` is served as static files. `vercel.json` rewrites `/api/*` to the function.
 - **One JSON document per user.** The document has exactly the shape in `gemini.md` section 3, so `command_parser`, `month_manager`, tombstones and every existing endpoint run unchanged. Only load and save change.
-- **Store interface.** `tools/store.py` defines `Store.load()` and `Store.save(doc, expected_version)`. `FileStore` wraps today's JSON file (local mode, no login). `SupabaseStore(user_jwt)` reads and writes the user's row. `server.py` stops reading `DATA_FILE` directly and asks the store for the request.
+- **Store interface.** `tools/store.py` defines `load()` and `save(doc)` (the store remembers the version it loaded; a save from a stale version raises `StoreConflict`). `FileStore` wraps today's JSON file (local mode, no login). `SupabaseStore(user_jwt)` reads and writes the user's row. `server.py` stops reading `DATA_FILE` directly and asks the store for the request.
 
 ## Data (Supabase)
 ```sql
@@ -41,7 +41,7 @@ create policy "own row delete" on planner_docs for delete using (user_id = auth.
 - Email and password through Supabase Auth REST (`/auth/v1/signup`, `/token?grant_type=password`, `/token?grant_type=refresh_token`, `/logout`). No SDK needed.
 - `web/auth.js`: login / sign-up screen, keeps `access_token` and `refresh_token` in `localStorage`, refreshes before expiry, and shows the login screen on any 401. `api()` in `app.js` adds `Authorization: Bearer`.
 - `GET /api/config` returns `{ cloud: true, supabase_url, supabase_anon_key }`. The anon key is public by design; isolation comes from RLS. In local mode it returns `{ cloud: false }` and no login screen is shown.
-- The function verifies the JWT on **every** request (signature and `exp`) against the project's JWT secret or JWKS, and rejects missing or invalid tokens with 401 before touching data.
+- The function validates the token on **every** request by asking Supabase (`GET /auth/v1/user` with the bearer token and the anon key). Supabase checks signature, expiry and revocation, and returns the user id; the function never parses or trusts the token itself, so it needs no JWT secret and works with either Supabase key type. The answer is cached in memory for at most 30 s per token. Missing or invalid tokens get 401 before any data is read.
 - Email confirmation: on at launch (Supabase default). Password minimum 8 characters.
 
 ## New user
@@ -63,7 +63,7 @@ create policy "own row delete" on planner_docs for delete using (user_id = auth.
 |---|---|---|
 | `VERCEL_TOKEN` | local `.env` only | used by the deploy command, never printed or committed |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Vercel env + local `.env` | public values |
-| `SUPABASE_JWT_SECRET` (or JWKS URL) | Vercel env + local `.env` | server-side only |
+| `PLANNER_MODE=cloud` | Vercel env | switches the server from the local file to Supabase with login |
 | `PLANNER_IMPORT_EMAIL`, `PLANNER_IMPORT_PASSWORD` | local `.env` only | for the one-off import |
 `.env` and `.vercel/` are gitignored. Nothing secret is logged.
 

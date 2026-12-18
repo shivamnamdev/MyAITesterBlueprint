@@ -13,7 +13,27 @@
 
   function open(id) {
     const source = (state.data.months || []).filter((m) => m.id < id).sort((a, b) => a.id.localeCompare(b.id)).pop();
-    if (!source) return showToast("No earlier month to carry habits from");
+    if (!source && (state.data.months || []).length) return showToast("No earlier month to carry habits from");
+    if (!source) {  // a brand-new planner: nothing to carry over, habits are added afterwards (SOP 05)
+      openModal(`Start ${labelOf(id)}`, `
+        <p class="nm-note">This is your first month. It starts empty; add your own habits once it is ready.</p>
+        <button class="btn-sort nm-go" id="nmGo">Start ${labelOf(id)}</button>`);
+      $("#nmGo").onclick = async () => {
+        $("#nmGo").disabled = true;
+        try {
+          const res = await api("/api/month/start", "POST", { month_id: id });
+          state.data = res.data;
+          state.selectedMonthId = id;
+          closeModal();
+          renderAll();
+          showToast(`${labelOf(id)} is ready. Add your first habit with + Add Habit.`);
+        } catch (err) {
+          $("#nmGo").disabled = false;
+          showToast(err.message);
+        }
+      };
+      return;
+    }
     const openItems = (source.monthly_tasks || []).filter((t) => !t.done).length;
     openModal(`Start ${labelOf(id)}`, `
       <p class="nm-note">Pick the habits to bring over from ${escapeHtml(source.label)}. They start with no ticks, and ${escapeHtml(source.label)} stays as it is.</p>

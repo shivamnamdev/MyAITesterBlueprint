@@ -7,7 +7,7 @@
   - `architecture/` — Technical SOPs (updated before code changes).
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
-  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
+  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `auth.js` (cloud sign-in), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
   - `tests/` — `unittest` suites for the tools and the API (`python3 -m unittest discover -s tests`).
 - **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
 - **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays. An unlogged vital is `0` / `—`, never a placeholder.
@@ -136,5 +136,6 @@
 - `2026-12-18`: Daily-task dates are now taken from header position (Sept sheet has text dates, Nov/Dec sheets still hold Oct serials), and Excel merge moves out-of-month rows to the right month (SOP 01). No schema change.
 - `2026-12-18`: Month and Week tabs open on today's month (else latest earlier month) instead of Jan 2026 (SOP 07).
 - `2026-12-18`: Cloud multi-user design agreed (SOP 08): Supabase auth + one `planner_docs` row per user (`data` = the document in section 3, plus `version`); no change to the document schema.
+- `2026-12-18`: Cloud multi-user code built (SOP 08): `tools/store.py` (FileStore, SupabaseStore, token check via Supabase), `PLANNER_MODE=cloud`, `web/auth.js`, `api/index.py`, `vercel.json`, `tools/import_user_data.py`. Not deployed yet. Behaviour rules added: in cloud mode every data endpoint needs a valid login (401), data is per user, a stale save is a 409, Excel sync is 404.
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.

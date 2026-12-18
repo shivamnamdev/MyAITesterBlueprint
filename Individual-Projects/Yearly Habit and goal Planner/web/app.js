@@ -36,7 +36,7 @@ function escapeHtml(s) {
 }
 
 async function api(url, method = "GET", body = null) {
-  const opts = { method, headers: {} };
+  const opts = { method, headers: { ...(window.Auth ? Auth.header() : {}) } };
   if (body) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
@@ -48,6 +48,10 @@ async function api(url, method = "GET", body = null) {
     throw new Error("Can't reach the planner server. Is it running?");
   }
   const json = await res.json();
+  if (res.status === 401 && window.Auth?.cloud) {
+    Auth.expired();
+    throw new Error("Please sign in again");
+  }
   if (json.error === "Unknown endpoint") throw new Error("The planner server is running old code. Restart it and reload this page.");
   if (!res.ok) throw new Error(json.error || "Request failed");
   return json;
@@ -603,7 +607,8 @@ function showSyncModal() {
       <button class="pill-act" id="btnExportHtml">📦 Export Standalone Single-File HTML</button>
     </div>
   `);
-  $("#btnMergeExcel").onclick = async () => {
+  if (Auth.cloud) $("#btnMergeExcel").remove();  // the workbook is not part of the cloud app
+  else $("#btnMergeExcel").onclick = async () => {
     const res = await api("/api/sync/excel", "POST", { mode: "merge" });
     state.data = res.data;
     closeModal();
@@ -714,6 +719,7 @@ async function init() {
     $("#btnVoiceCmd").style.display = "none";
   }
 
+  await Auth.ready();
   state.data = await api("/api/data");
   state.selectedMonthId = MonthLogic.defaultMonthId((state.data.months || []).map((m) => m.id), todayIso()) || state.selectedMonthId;
   renderAll();

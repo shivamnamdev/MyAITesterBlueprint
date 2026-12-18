@@ -58,3 +58,9 @@
 
 ## Default month (2026-12-18)
 - Month and Week tabs now open on today's month: `MonthLogic.defaultMonthId` (node-tested) applied once in `init()`. Checked in Chrome: Dec 2026 pill active on both tabs.
+
+## Cloud multi-user build (2026-12-18, branch feat/habit-planner-cloud)
+- Built without credentials: `tools/store.py`, `tools/env_loader.py`, cloud mode in `server.py` (login on every data endpoint, 401/409/503 handling, `/api/config`, Excel sync 404), `web/auth.js` + sign-out button, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py`.
+- Tests: `tests/fake_supabase.py` (auth lookup + row-level security), `test_cloud.py` (19), `test_cloud_deploy.py` (8), 2 empty-planner month tests. 97 tests pass with ResourceWarnings as errors; local mode unchanged.
+- Chrome run against the fake: login screen hides the planner, wrong login message, sign-up, empty planner, Start month, add habit, sign-out, second user sees nothing of the first, first user's data persists, tampered token returns to login. It caught a real bug: Start month refused on an empty planner (fixed in `new_month.js`).
+- Not yet verified against the real Supabase: the actual RLS policies, email confirmation, token refresh. Next: user supplies Supabase + Vercel credentials.

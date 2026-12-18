@@ -91,3 +91,18 @@ class StartMonthTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmptyPlannerTests(unittest.TestCase):
+    def test_first_month_of_a_new_planner_has_no_habits(self):
+        from month_manager import start_month
+        data = {"months": []}
+        m = start_month(data, "2026-12")
+        self.assertEqual((m["id"], m["days_in_month"], m["habits"], m["monthly_tasks"]), ("2026-12", 31, [], []))
+        self.assertEqual([x["id"] for x in data["months"]], ["2026-12"])
+
+    def test_a_planner_with_months_still_refuses_an_earlier_start(self):
+        from month_manager import start_month, MonthError
+        data = {"months": [{"id": "2026-12", "habits": [], "monthly_tasks": [], "days_in_month": 31}]}
+        with self.assertRaises(MonthError):
+            start_month(data, "2026-06")

@@ -1,0 +1,9 @@
+.env
+.env.*
+.tmp/
+data/
+*.xlsx
+*.db
+tests/
+architecture/
+**/__pycache__/

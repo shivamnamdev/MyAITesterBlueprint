@@ -37,12 +37,12 @@ Decisions (2026-12-18): deploy to **Vercel**; **Supabase** for email/password lo
 - [x] Decisions made, SOP `architecture/08_cloud_multi_user.md` written
 - [ ] User creates a Supabase project and supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, JWT secret and a `VERCEL_TOKEN` in `.env`; verify each with a read-only call
 - [ ] Run the SQL from SOP 08 (table + RLS policies)
-- [ ] `gemini.md`: cloud schema note (done with the SOP); `tools/store.py` (FileStore, SupabaseStore); refactor `server.py` onto the store; JWT verification
-- [ ] `start_month` on an empty planner (update SOP 05 + tests first)
-- [ ] `web/auth.js` login screen, bearer header, hide Excel merge in cloud mode
-- [ ] Tests 1-4 of the SOP (two-user isolation with a fake store), then `vercel.json` + `api/index.py`
+- [x] `tools/store.py` (FileStore, SupabaseStore); `server.py` on the store; token check via Supabase `/auth/v1/user` (no JWT secret needed)
+- [x] `start_month` on an empty planner (SOP 05 + tests)
+- [x] `web/auth.js` login screen, bearer header, sign-out, Excel merge hidden in cloud mode
+- [x] Tests 1-4 of the SOP (two-user isolation over HTTP against a fake Supabase with row-level security), `vercel.json`, `api/index.py`
 - [ ] Preview deploy, two-account isolation test over HTTP, click tests
-- [ ] `tools/import_user_data.py`, import the owner's data, promote to production
+- [x] `tools/import_user_data.py` written and tested; [ ] run it, import the owner's data, promote to production
 - [ ] Add deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
 
 ## Phase 6: Iteration after launch (2026-12-17 and 2026-12-18)
