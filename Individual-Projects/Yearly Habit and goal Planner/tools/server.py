@@ -54,6 +54,19 @@ def save_data(data: dict[str, Any]) -> None:
     current_store().save(data)
 
 
+WEEK_KEYS = ("WEEK 1", "WEEK 2", "WEEK 3", "WEEK 4", "WEEK 5", "OTHERS")
+
+
+def _valid_day(month_id: str, date_key: str) -> bool:
+    """date_key must be a real calendar day that belongs to month_id (YYYY-MM)."""
+    if not date_key.startswith(month_id + "-"):
+        return False
+    try:
+        return dt.date.fromisoformat(date_key).isoformat() == date_key and date_key[:7] == month_id
+    except ValueError:
+        return False
+
+
 def bury(data: dict[str, Any], kind: str, key: str) -> None:
     """Remember a deleted Excel-origin item so Merge from Excel does not bring it back."""
     lst = data.setdefault("deleted", {}).setdefault(kind, [])
@@ -330,6 +343,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 if not title or not date_key:
                     self._send_json(400, {"error": "date and title required"})
                     return
+                if not _valid_day(str(mid), str(date_key)):
+                    self._send_json(400, {"error": "date must be a real day inside that month"})
+                    return
                 for m in data["months"]:
                     if m["id"] == mid:
                         tasks = m.setdefault("tasks_by_date", {}).setdefault(date_key, [])
@@ -383,6 +399,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 title = str(body.get("title", "")).strip()
                 if not title or not wk:
                     self._send_json(400, {"error": "week_key and title required"})
+                    return
+                if wk not in WEEK_KEYS:
+                    self._send_json(400, {"error": "week_key must be WEEK 1 to WEEK 5 or OTHERS"})
                     return
                 for m in data["months"]:
                     if m["id"] == mid:

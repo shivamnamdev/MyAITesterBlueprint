@@ -123,7 +123,13 @@ function svgRing(percent, size = 76, label = "today") {
 function renderWeek() {
   const months = state.data.months || [];
   const month = months.find((m) => m.id === state.selectedMonthId) || months[0];
-  if (!month) return;
+  $("#view-week").classList.toggle("is-empty", !month);
+  if (!month) {
+    $("#weekMonthPills").innerHTML = "";
+    $("#weeklySummaryCard").innerHTML = emptyPlannerHtml("weekly");
+    $("#weekly6Col").innerHTML = "";
+    return;
+  }
 
   $("#weekMonthPills").innerHTML = months.map((m) => `
     <button class="month-pill ${m.id === month.id ? "active" : ""}" onclick="selectMonth('${m.id}')">${m.label}</button>
@@ -328,11 +334,29 @@ window.editWordOfYear = () => {
   };
 };
 
+function emptyPlannerHtml(kind) {
+  const what = kind === "weekly" ? "weekly tasks" : "daily tasks, monthly tasks and habits";
+  return `
+    <div class="bento-head"><span class="bento-label">NO MONTH YET</span></div>
+    <p class="bento-sub" style="margin:6px 0 14px;line-height:1.5">Start a month to add ${what}. You can also add any earlier month to back-fill.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-sort" type="button" onclick="openStartOffered()">Start this month</button>
+      <button class="pill-act" type="button" onclick="openAddMonth()">+ Add month</button>
+    </div>`;
+}
+
 /* ==================== RENDER MONTH (EXCEL MONTHLY DASHBOARD - IMAGE 2) ==================== */
 function renderMatrix() {
   const months = state.data.months || [];
   const month = months.find((m) => m.id === state.selectedMonthId) || months[0];
-  if (!month) return;
+  $("#view-matrix").classList.toggle("is-empty", !month);
+  if (!month) {
+    $("#monthPills").innerHTML = "";
+    $("#monthDailySummaryCard").innerHTML = emptyPlannerHtml("monthly");
+    ["#monthAreaChartCard", "#monthDailyTasksDonut", "#monthTasksDonut", "#monthTasksChecklistCard", "#monthAccomplishmentDonut",
+     "#monthTop10Card", "#monthLeast10Card", "#monthCalGrid", "#monthCalWeekdays", "#monthCalOutside", "#habitMatrix"].forEach((s) => ($(s).innerHTML = ""));
+    return;
+  }
 
   $("#monthPills").innerHTML = months.map((m) => `
     <button class="month-pill ${m.id === month.id ? "active" : ""}" onclick="selectMonth('${m.id}')">${m.label}</button>

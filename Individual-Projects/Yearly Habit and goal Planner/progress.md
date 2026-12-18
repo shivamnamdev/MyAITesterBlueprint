@@ -71,3 +71,8 @@
 - Upstash checked for real: round trip, Unicode, stale-save rejection. Live API checked with minted sessions for two throwaway users (deleted afterwards): isolation holds, tampered tokens 401, `/data/*` and `/tools/*` are 404.
 - Vercel's CLI connected the GitHub repo to the project; disconnecting needs the user's approval (pushes to the repo would otherwise trigger builds of the repo root).
 - Pending: Google authorised origin, real Google sign-in test, data import, sign-up policy.
+
+## Add data without the spreadsheet (2026-12-18)
+- Report: on the deployed portal there was no way to add weekly or monthly data. A new cloud user had no month, so Week and Month rendered blank tiles and the add boxes never appeared.
+- Fix (SOP 05 and 07 first): Start-month card on empty Week/Month, `+ Add month` for any month, `+` per calendar day, empty-state Add Habit, input validation on `/api/task/add` and `/api/weekly_task/add`. `start_month` no longer fails when nothing earlier exists.
+- Checked with real clicks as a new cloud user: start month, monthly task, daily task from a calendar tile, habit, weekly tasks in WEEK 2 and OTHERS, back-fill 2026-06, existing and out-of-range months.

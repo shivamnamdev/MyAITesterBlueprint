@@ -26,6 +26,14 @@ Month and Week tabs open on **today's month** (local date). If the data has no s
 - The matrix header copies the workbook: a `WEEK 1..5` row (7-day blocks from day 1), a row with the **weekday letter** (`M T W T F S S`), then the day number. The full weekday name is in each letter's tooltip.
 - The letters come from the calendar, not from the workbook at run time. `tests/test_weekday_header_matches_excel.py` proves they equal the workbook's own letters for every month sheet.
 
+## Adding data (every kind must be addable in the app)
+- **No month yet:** Week and Month show a card with "Start <month>" and "+ Add month" instead of blank tiles.
+- **Daily task:** each calendar tile has a `+` that opens an inline box; Enter adds it to that date (`/api/task/add`, the date must be inside the month).
+- **Weekly task:** an `+ Add to WEEK n` box in every column of the Week tab, including `OTHERS`.
+- **Monthly task:** the box under the monthly checklist.
+- **Habit:** `+ Add Habit` on the matrix tab, and a prominent button in the matrix's empty state ("No habits yet").
+- The server rejects a daily task whose date is outside the month and a weekly task whose week is not `WEEK 1..5` or `OTHERS`.
+
 ## Rules
 - No data schema change and no new endpoints. Toggling and removing reuse the existing task and habit endpoints.
 - All figures are computed from the month's raw arrays (`gemini.md`: no guessed logic).

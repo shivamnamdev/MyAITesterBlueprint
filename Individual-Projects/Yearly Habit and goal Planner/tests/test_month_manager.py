@@ -77,13 +77,10 @@ class StartMonthTests(unittest.TestCase):
         with self.assertRaises(MonthError) as cm:
             start_month(self.data, "2026-12")
         self.assertEqual(cm.exception.status, 409)
-        with self.assertRaises(MonthError) as cm:
-            start_month(self.data, "2020-01")  # nothing earlier to copy from
-        self.assertEqual(cm.exception.status, 400)
 
     def test_failed_calls_change_nothing(self):
         before = copy.deepcopy(self.data)
-        for bad in ("2026-12", "nope", "2020-01"):
+        for bad in ("2026-12", "nope", "1999-01"):
             with self.assertRaises(MonthError):
                 start_month(self.data, bad)
         self.assertEqual(self.data, before)
@@ -101,8 +98,12 @@ class EmptyPlannerTests(unittest.TestCase):
         self.assertEqual((m["id"], m["days_in_month"], m["habits"], m["monthly_tasks"]), ("2026-12", 31, [], []))
         self.assertEqual([x["id"] for x in data["months"]], ["2026-12"])
 
-    def test_a_planner_with_months_still_refuses_an_earlier_start(self):
-        from month_manager import start_month, MonthError
-        data = {"months": [{"id": "2026-12", "habits": [], "monthly_tasks": [], "days_in_month": 31}]}
-        with self.assertRaises(MonthError):
-            start_month(data, "2026-06")
+    def test_a_month_before_all_others_starts_empty_and_leaves_them_alone(self):
+        from month_manager import start_month
+        later = {"id": "2026-12", "habits": [{"id": "h", "name": "Keep", "goal": 31, "days": [1] * 31}],
+                 "monthly_tasks": [{"id": "t", "title": "Open", "done": False}], "days_in_month": 31}
+        data = {"months": [copy.deepcopy(later)]}
+        m = start_month(data, "2026-06")
+        self.assertEqual((m["days_in_month"], m["habits"], m["monthly_tasks"]), (30, [], []))
+        self.assertEqual([x["id"] for x in data["months"]], ["2026-06", "2026-12"])
+        self.assertEqual(data["months"][1], later)

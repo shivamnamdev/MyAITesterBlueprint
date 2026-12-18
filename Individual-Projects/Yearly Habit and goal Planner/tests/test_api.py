@@ -127,6 +127,12 @@ class TaskTests(ApiCase):
     def test_bad_targets_are_rejected(self):
         self.assert_rejected("/api/task/delete", {"month_id": "2026-12", "date": "2026-12-01", "task_id": "nope"}, 404)
         self.assert_rejected("/api/task/add", {"month_id": "2026-12", "date": "2026-12-01", "title": ""}, 400)
+        for bad_date in ("2026-11-30", "2026-12-32", "2026-12-1", "2027-12-01", "2026-12", "x", "2026-12-01 "):
+            self.assert_rejected("/api/task/add", {"month_id": "2026-12", "date": bad_date, "title": "x"}, 400)
+        for bad_week in ("WEEK 6", "week 1", "WEEK 0", "Others", "x"):
+            self.assert_rejected("/api/weekly_task/add", {"month_id": "2026-12", "week_key": bad_week, "title": "x"}, 400)
+        code, _ = self.post("/api/weekly_task/add", {"month_id": "2026-12", "week_key": "OTHERS", "title": "ok"})
+        self.assertEqual(code, 200)
         self.assert_rejected("/api/weekly_task/delete", {"month_id": "2026-12", "week_key": "WEEK 1", "task_id": "nope"}, 404)
         self.assert_rejected("/api/monthly_task/delete", {"month_id": "2026-12", "task_id": "nope"}, 404)
         self.assert_rejected("/api/monthly_task/add", {"month_id": "2026-12", "title": " "}, 400)
