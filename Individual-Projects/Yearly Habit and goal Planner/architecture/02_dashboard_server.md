@@ -13,9 +13,11 @@ Serve the interactive Yearly Habit & Goal Planner SPA (`web/`) and provide deter
 - `POST /api/task/delete` → `{ month_id, date, task_id }` removes a task.
 - `POST /api/goal/update` → Updates goal `status`, `title`, `area`, `reward`, `deadline`, or toggles a `step_id`.
 - `POST /api/goal/add` → Creates a new goal card.
-- `POST /api/sync/excel` → Re-runs `parse_workbook.py` in `merge` (adds missing items from Excel without wiping local edits) or `reset` mode.
+- `POST /api/habit/delete`, `/api/task/delete`, `/api/weekly_task/delete`, `/api/monthly_task/delete`, `/api/goal/delete`, `/api/quest/delete`, and `/api/goal/update` with `remove_step_id` remove items; see SOP 06. Unknown targets return 404 and write nothing.
+- `POST /api/sync/excel` → Re-runs `parse_workbook.py` and merges the result (adds missing items from Excel without wiping local edits). `merge` is the only mode (and the default); any other `mode` returns 400 and writes nothing.
 
 ## Edge Cases
 - All writes use a threading lock + atomic `os.replace` to prevent JSON corruption.
 - Original `.xlsx` is never modified.
+- The UI must show a message when a request fails: server unreachable, or `Unknown endpoint` (the server process is older than the files in `web/` and needs a restart).
 

@@ -3,210 +3,194 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APEX // Yearly Habit & Goal Command Center</title>
+  <title>NOT ANOTHER PLANNER // Yearly Habit &amp; Goal OS</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ff5a1f" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/today.css" />
 </head>
-<body>
-  <div class="app-shell">
-    <!-- Top Command Bar -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-flame">🔥</div>
+<body data-view="today">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div class="brand-title">NOT ANOTHER PLANNER</div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-view="today">☀ Today</button>
+      <button class="nav-tab" data-view="week">▦ Week</button>
+      <button class="nav-tab" data-view="year" id="yearTab">◎ 2026</button>
+      <button class="nav-tab" data-view="matrix">▤ Month</button>
+      <button class="nav-tab" data-view="goals">⚑ Goals</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="clock-box">
+        <div class="clock-time" id="clockTime">--:--</div>
+        <div class="clock-date" id="clockDate">---</div>
+      </div>
+      <button class="icon-btn" id="btnThemeModal" title="Switch Theme (Orange, Pink, Blue, Green, Light)">🎨</button>
+      <button class="icon-btn" id="btnSyncModal" title="Sync Excel / Export Portable HTML">⟳</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ==================== VIEW 1: TODAY (rendered by today.js) ==================== -->
+    <section id="view-today" class="view active">
+      <div class="nm-banner" id="todayNewMonth" hidden></div>
+      <div class="t-grid">
+        <div class="t-card" id="todayHero"></div>
+        <div class="t-card" id="todayClear">
+          <div class="t-head">
+            <span class="t-icon" id="clearIcon"></span>
+            <span class="t-label">CLEAR YOUR HEAD</span>
+            <span class="t-meta">one thought per line</span>
+          </div>
+          <textarea class="clear-textarea" id="clearInput"
+            placeholder="buy flowers&#10;call the bank 4pm&#10;done: make the bed"></textarea>
+          <div class="t-clear-actions">
+            <button class="t-mic" id="btnVoiceCmd" title="Voice input" aria-label="Voice input"><span id="micIcon" style="display:contents"></span></button>
+            <button class="t-chip" data-cmd="done: Make the bed">done: make the bed</button>
+            <button class="t-chip" data-cmd="roll over">roll over</button>
+            <button class="t-sort" id="btnSortIt">Sort it &rarr;</button>
+          </div>
+        </div>
+        <div class="t-card" id="todayTop3"></div>
+        <div class="t-card" id="todayPlanCard">
+          <div id="todayPlan"></div>
+          <input class="t-input" id="inlineTaskAdd" data-enter="task-add" placeholder="Add to today: lunch with Sam 1pm" />
+        </div>
+        <div class="t-card" id="todayWater"></div>
+        <div class="t-card" id="todaySleep"></div>
+        <div class="t-card" id="todayMove"></div>
+        <div class="t-card" id="todayHabits"></div>
+        <div class="t-card" id="todayReading"></div>
+        <div class="t-card" id="todayCheckin"></div>
+        <div class="t-card" id="todayList"></div>
+        <div class="t-card" id="todayStreaks"></div>
+        <div class="t-card" id="todayLine"></div>
+        <div class="t-card" id="todayYear"></div>
+        <div class="t-card" id="todayQuests"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: WEEK (EXCEL WEEKLY TASKS) ==================== -->
+    <section id="view-week" class="view">
+      <div class="month-pills" id="weekMonthPills"></div>
+      <div class="excel-week-layout">
+        <!-- Left Summary Panel -->
+        <div class="bento" id="weeklySummaryCard"></div>
+
+        <!-- Right 6-Column Weekly Tasks Board -->
+        <div class="bento" style="padding:14px">
+          <div class="weekly-6col" id="weekly6Col"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 2026 / YEAR ==================== -->
+    <section id="view-year" class="view">
+      <div class="year-top-grid">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="bento bento-glow" id="wordYearCard"></div>
+          <div class="bento">
+            <div class="bento-head">
+              <span class="bento-label">✦ RATE EACH AREA, 1 TO 10</span>
+              <span class="bento-sub">Click segments to update</span>
+            </div>
+            <div class="wheel-bars-grid" id="wheelBarsGrid"></div>
+          </div>
+        </div>
+
+        <div class="bento">
+          <div class="bento-head">
+            <span class="bento-label">◎ LIFE WHEEL</span>
+            <span class="bento-sub" id="wheelAvgLabel">avg 0.0</span>
+          </div>
+          <div id="lifeWheelSvg"></div>
+        </div>
+      </div>
+
+      <div class="bento" style="margin-top:14px">
+        <div class="bento-head">
+          <span class="bento-label">▦ <span id="yearDaysYear">2026</span> IN DAYS</span>
+          <span class="bento-sub" id="yearDaysLabel">0% logged</span>
+        </div>
+        <div class="year-days-grid" id="yearDaysGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: MONTH (EXCEL MONTHLY DASHBOARD) ==================== -->
+    <section id="view-matrix" class="view">
+      <div class="month-pills" id="monthPills"></div>
+
+      <!-- Top Row: Daily Summary Donut + Daily Area Chart + Top 10 Consistent -->
+      <div class="month-top-grid">
+        <div class="bento" id="monthDailySummaryCard"></div>
+        <div class="bento" id="monthAreaChartCard"></div>
+        <div class="bento" id="monthTop10Card"></div>
+      </div>
+
+      <!-- Middle Row: Daily Tasks Donut + Accomplishment Donut | Day-by-Day Calendar Task Grid -->
+      <div class="month-mid-grid">
+        <div class="month-left-donuts">
+          <div class="bento" id="monthDailyTasksDonut"></div>
+          <div class="bento" id="monthAccomplishmentDonut"></div>
+        </div>
+        <div class="bento">
+          <div class="bento-head">
+            <span class="bento-label">▦ DAILY TASKS CALENDAR</span>
+            <span class="bento-sub" id="monthCalLabel">Day-by-day tasks from Excel</span>
+          </div>
+          <div class="month-cal-grid" id="monthCalGrid"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Monthly Tasks Donut + Monthly Tasks Checklist + Least Consistent + Notes -->
+      <div class="month-bot-grid">
+        <div class="bento" id="monthTasksDonut"></div>
+        <div class="bento" id="monthTasksChecklistCard"></div>
+        <div class="bento" id="monthLeast10Card"></div>
+      </div>
+
+      <!-- Full 31-Day Habit Matrix -->
+      <div class="bento" style="margin-top:14px">
+        <div class="bento-head">
+          <span class="bento-label" id="matrixTitle">MONTHLY HABIT MATRIX</span>
+          <button class="btn-sort" id="btnAddHabit">+ Add Habit</button>
+        </div>
+        <div class="matrix-scroll">
+          <table class="habit-table" id="habitMatrix"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: GOALS ==================== -->
+    <section id="view-goals" class="view">
+      <div class="bento-head">
         <div>
-          <div class="brand-title">APEX <span class="accent-crimson">COMMAND</span></div>
-          <div class="brand-sub">YEARLY HABIT &amp; GOAL EXECUTION SYSTEM</div>
+          <h2 style="font-family:var(--font-display);font-size:32px;font-weight:900">ANNUAL GOALS &amp; REWARDS</h2>
+          <span class="bento-sub">Synced with BONUS Goal Tracker</span>
         </div>
+        <button class="btn-sort" id="btnAddGoal">+ New Goal</button>
       </div>
+      <div class="goals-grid" id="goalsGrid"></div>
+    </section>
+  </main>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-view="yearly">
-          <span class="tab-dot"></span> Yearly Command
-        </button>
-        <button class="nav-tab" data-view="monthly">
-          <span class="tab-dot"></span> Monthly Arena
-        </button>
-        <button class="nav-tab" data-view="goals">
-          <span class="tab-dot"></span> Goals War Room
-        </button>
-      </nav>
-
-      <div class="topbar-actions">
-        <div class="urgency-pill" id="urgencyBanner">⚡ EXECUTE TODAY</div>
-        <button class="btn btn-ghost" id="btnSyncModal" title="Optional Excel Sync & Local Backup">
-          ⟳ Sync / Backup
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="main-content">
-      <!-- ==================== VIEW 1: YEARLY COMMAND ==================== -->
-      <section id="view-yearly" class="view active">
-        <div class="view-header">
-          <div>
-            <h1>YEARLY <span class="accent-crimson">MOMENTUM</span></h1>
-            <p class="subtitle">No zero days. Track every rep, crush every target, dominate the year.</p>
-          </div>
-          <div class="toggle-group" id="yearFilterGroup">
-            <button class="toggle-btn active" data-range="2026">2026 Only</button>
-            <button class="toggle-btn" data-range="all">All (Dec 25 – Dec 26)</button>
-          </div>
-        </div>
-
-        <!-- KPI Rings Row -->
-        <div class="kpi-grid" id="yearlyKpiGrid"></div>
-
-        <!-- Charts Row -->
-        <div class="grid-2col">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3>MONTHLY EXECUTION TREND</h3>
-                <span class="card-sub">Habit Completion % vs Task Completion %</span>
-              </div>
-              <div class="legend">
-                <span class="leg-item"><i class="dot dot-emerald"></i> Habits %</span>
-                <span class="leg-item"><i class="dot dot-amber"></i> Tasks %</span>
-              </div>
-            </div>
-            <div id="yearlyTrendChart" class="chart-box"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3>TOP 10 MOST CONSISTENT HABITS</h3>
-                <span class="card-sub">Ranked by total reps &amp; goal adherence</span>
-              </div>
-            </div>
-            <div id="yearlyTopHabits" class="leaderboard"></div>
-          </div>
-        </div>
-
-        <!-- 365-Day Heatmap -->
-        <div class="card mt-20">
-          <div class="card-header">
-            <div>
-              <h3>CONSISTENCY HEATMAP</h3>
-              <span class="card-sub">Every square is a day won or lost. Click any month pill below to jump in.</span>
-            </div>
-            <div class="heatmap-scale">
-              <span>0%</span>
-              <i class="hm-box lv0"></i>
-              <i class="hm-box lv1"></i>
-              <i class="hm-box lv2"></i>
-              <i class="hm-box lv3"></i>
-              <i class="hm-box lv4"></i>
-              <span>100%</span>
-            </div>
-          </div>
-          <div id="yearlyHeatmap" class="heatmap-grid"></div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW 2: MONTHLY ARENA ==================== -->
-      <section id="view-monthly" class="view">
-        <div class="view-header">
-          <div>
-            <h1 id="monthlyTitle">JANUARY <span class="accent-crimson">2026</span></h1>
-            <p class="subtitle" id="monthlySubtitle">Click any cell to lock in your daily win. Numbers update live.</p>
-          </div>
-          <div class="toggle-group" id="monthlyModeGroup">
-            <button class="toggle-btn active" data-mode="both">Split View</button>
-            <button class="toggle-btn" data-mode="habits">Habits Only</button>
-            <button class="toggle-btn" data-mode="tasks">Tasks Only</button>
-          </div>
-        </div>
-
-        <!-- Month Selector Pills -->
-        <div class="month-pills" id="monthPills"></div>
-
-        <!-- Monthly KPI Strip -->
-        <div class="kpi-grid kpi-4" id="monthlyKpiGrid"></div>
-
-        <!-- Daily Progress Bar Chart -->
-        <div class="card mt-20" id="monthlyChartCard">
-          <div class="card-header">
-            <div>
-              <h3>DAILY PERCENTAGE PROGRESS</h3>
-              <span class="card-sub">Daily habit completion rate across the month</span>
-            </div>
-            <div class="card-actions">
-              <button class="btn btn-primary btn-sm" id="btnAddHabit">+ Add Habit</button>
-            </div>
-          </div>
-          <div id="monthlyDailyChart" class="chart-box chart-sm"></div>
-        </div>
-
-        <!-- Habit Matrix -->
-        <div class="card mt-20" id="monthlyHabitsCard">
-          <div class="card-header">
-            <div>
-              <h3>DAILY HABIT MATRIX</h3>
-              <span class="card-sub">Tap cells to toggle completion (✓). Hit your monthly goal.</span>
-            </div>
-          </div>
-          <div class="matrix-scroll">
-            <table class="habit-table" id="habitMatrix"></table>
-          </div>
-        </div>
-
-        <!-- Daily Tasks Section -->
-        <div class="card mt-20" id="monthlyTasksCard">
-          <div class="card-header">
-            <div>
-              <h3>DAILY TASKS EXECUTION</h3>
-              <span class="card-sub">High-leverage daily actions. Filter by week or add new tasks.</span>
-            </div>
-            <div class="task-controls">
-              <div class="toggle-group" id="weekFilterGroup">
-                <button class="toggle-btn active" data-week="ALL">ALL</button>
-                <button class="toggle-btn" data-week="1">W1</button>
-                <button class="toggle-btn" data-week="2">W2</button>
-                <button class="toggle-btn" data-week="3">W3</button>
-                <button class="toggle-btn" data-week="4">W4</button>
-                <button class="toggle-btn" data-week="5">W5</button>
-              </div>
-              <button class="btn btn-primary btn-sm" id="btnAddTask">+ Add Task</button>
-            </div>
-          </div>
-          <div id="tasksGrid" class="tasks-grid"></div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW 3: GOALS WAR ROOM ==================== -->
-      <section id="view-goals" class="view">
-        <div class="view-header">
-          <div>
-            <h1>GOALS <span class="accent-crimson">WAR ROOM</span></h1>
-            <p class="subtitle">Big targets, concrete steps, earned rewards. Finish what you started.</p>
-          </div>
-          <button class="btn btn-primary" id="btnAddGoal">+ New Goal</button>
-        </div>
-
-        <!-- Areas of Life Summary -->
-        <div class="areas-grid" id="areasGrid"></div>
-
-        <!-- Goal Cards -->
-        <div class="goals-grid mt-20" id="goalsGrid"></div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Modal Overlay -->
   <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal" id="modalBox">
+    <div class="modal">
       <div class="modal-header">
         <h3 id="modalTitle">Modal</h3>
         <button class="btn-close" id="modalClose">&times;</button>
       </div>
-      <div class="modal-body" id="modalBody"></div>
+      <div id="modalBody"></div>
     </div>
   </div>
-
   <div class="toast" id="toast"></div>
-
   <script src="/app.js"></script>
+  <script src="/remove.js"></script>
+  <script src="/today.js"></script>
+  <script src="/new_month.js"></script>
 </body>
 </html>
-

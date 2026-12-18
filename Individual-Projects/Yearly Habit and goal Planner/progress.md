@@ -6,3 +6,35 @@
 - **Phase 3 (Architect):** Wrote `architecture/01_excel_ingestion.md` and `architecture/02_dashboard_server.md`. Built `tools/server.py` with atomic JSON persistence and full CRUD + optional Excel sync API.
 - **Phase 4 (Stylize):** Built aggressive-theme multi-view interactive SPA (`web/index.html`, `web/styles.css`, `web/app.js`) with Yearly Command, Monthly Arena, Goals War Room, SVG charts, and Sync/Backup modal.
 - **Phase 5 (Trigger):** Added `start.sh` and updated `/Users/shivamnamdev/Learning/MyAITesterBlueprint/EXECUTION_STEPS.md`.
+
+## 2026-12-17
+- **Flow & Gamification Upgrade:** Added `architecture/03_flow_and_gamification.md`, `tools/command_parser.py`, PWA (`web/manifest.json`, `web/sw.js`), Conversational Quick-Command Bar (text + optional voice), Daily Energy Check-In, 1-click Unfinished Task Rollover, Side Quests & 7-Day Sprints, and Trophy & Medal Vault.
+- **Verification:** `py_compile` and in-memory `execute_command` verification passed (`ALL_FLOW_CHECKS_PASSED`).
+- **UI Redesign (Midnight Space Glassmorphism):** Updated `web/styles.css` and `web/app.js` to match `yanny.space/planner` visual language—deep midnight space ambient gradients, frosted-glass pill navigation & conversational Flow bar, 7-day sprint progress dots, and 3D-style floating glass medal orbs.
+- **Unified Cockpit UX (`notanotheragency.ai/planner-c` inspired):** Added default `Cockpit` tab with Live Execution Scorekeeper (`0–100` + `S/A/B/C/D` grade), 4-quadrant all-in-one screen (Today's Habits, Today/Week Tasks, Annual Goals, Energy & Side Quests), `🎨 Theme` personalizer (`Midnight Glass`, `Aggressive Crimson`, `Cyber Emerald`, `Stealth Carbon`), and `Export Standalone Single-File HTML` in Sync/Backup.
+- **Exact Screenshot Bento Redesign:** Rebuilt `web/index.html`, `web/styles.css`, and `web/app.js` + added `POST /api/vitals` in `tools/server.py` to match the attached *Not Another Planner* screenshots: dotted dark bento grid with fiery orange glow, `DEC` hero date + `% today` ring, `CLEAR YOUR HEAD` (`Sort it ->`), `TOP 3`, `TODAY'S PLAN` (`MORNING/AFTERNOON/EVENING`), `WATER` glass cup, `SLEEP` 7-bar, `MOVE` ring, `HABITS` 7-day dot trails, `READING`, `CHECK-IN` equalizer bars, `Week` 7-column board, `2026` (`STEADY` + 8-area 10-segment sliders + Life Wheel Radar SVG + 365-day grid), and 5 exact themes (Orange, Pink, Blue, Green, Light).
+- **Excel Weekly & Monthly Views:** Extended `tools/parse_workbook.py` & `tools/server.py` to extract and persist `weekly_tasks` (`WEEK 1..5, OTHERS`) and `monthly_tasks` for all 13 months, and rebuilt `▦ Week` (6-column board + Donut + `SELECT WEEK` filter) and `▤ Month` (`DAILY SUMMARY` donut, Daily Consistency Wave Chart, `TOP 10 MOST/LEAST CONSISTENT`, `DAILY TASKS` & `MONTHLY ACCOMPLISHMENT` donuts, Day-by-Day Calendar Task Grid, `MONTHLY TASKS` 2-col checklist, and 31-Day Habit Matrix).
+
+## 2026-12-17 — Today view rebuild
+- New bento Today dashboard in `web/today.js` + `web/today.css`; SOP in `architecture/04_today_view.md`.
+- Removed placeholder vitals, fake sleep history, and the fallback that showed other days' tasks as today's.
+- Fixed: command bar / roll over wrote to the month selected in other tabs (default Jan 2026).
+- Fixed: today's date was computed in UTC.
+- Fixed: roll over included rows dated outside the month.
+- Verified in headless Chrome against a copy of the data (38 checks, incl. "no other month modified").
+
+## 2026-12-17 — Start new month
+- Added "Start <month>" flow: `tools/month_manager.py`, `POST /api/month/start`, `web/new_month.js`; SOP in `architecture/05_start_new_month.md`.
+- Year view follows the current year instead of being hardcoded to 2026.
+- Verified against a copy of the data, including a simulated Jan 1, 2027 clock (22 checks).
+
+## 2026-12-17 — Overwrite protection
+- `tools/parse_workbook.py` refuses to run from the CLI when `data/planner_data.json` already exists.
+- Removed `reset` mode from `POST /api/sync/excel`; only `merge` is accepted.
+
+## 2026-12-18 — Removing items
+- Everything addable is now removable: habits, daily/weekly/monthly tasks, goals, goal steps, side quests (SOP 06, `web/remove.js`).
+- Habits, goals and quests ask for confirmation; the rest remove immediately.
+- Deleted Excel-origin items are tombstoned in `data.deleted` so Merge from Excel does not bring them back.
+- Fixed: deleting every side quest re-seeded the defaults.
+- Verified with real mouse clicks against a copy of the data (31 checks).

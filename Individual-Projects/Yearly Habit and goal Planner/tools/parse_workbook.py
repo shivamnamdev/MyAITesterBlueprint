@@ -193,12 +193,12 @@ def parse_monthly_sheet(sheet_name: str, cells: dict[tuple[int, int], Any]) -> d
             "days": days,
         })
 
-    # Daily Tasks (Rows 59+)
+    # Daily Tasks (Rows 59..104)
     tasks_by_date: dict[str, list[dict[str, Any]]] = {}
     task_day_cols = [2, 9, 16, 23, 30, 37, 44]  # B, I, P, W, AD, AK, AR
     max_row = max((r for r, _ in cells.keys()), default=60)
     task_counter = 1
-    for r in range(58, max_row + 1):
+    for r in range(58, min(106, max_row + 1)):
         for c in task_day_cols:
             val = cells.get((r, c))
             if isinstance(val, (int, float)) and 45000 <= float(val) <= 50000:
@@ -218,6 +218,48 @@ def parse_monthly_sheet(sheet_name: str, cells: dict[tuple[int, int], Any]) -> d
                         })
                         task_counter += 1
 
+    # Monthly Tasks (Rows 106..123, columns I/J and P/Q)
+    monthly_tasks: list[dict[str, Any]] = []
+    mt_header_row = next((r for r in range(100, max_row + 1) if str(cells.get((r, 2), "")).strip().upper() == "MONTHLY TASKS"), 106)
+    mt_counter = 1
+    for r in range(mt_header_row + 2, min(mt_header_row + 17, max_row + 1)):
+        for c in (9, 16):  # I, P
+            title = cells.get((r, c + 1))
+            if title is not None and str(title).strip() != "":
+                t_str = str(title).strip()
+                if t_str.upper().startswith("TOTAL TASKS"):
+                    continue
+                done = bool(to_binary(cells.get((r, c), 0)))
+                monthly_tasks.append({
+                    "id": f"{month_id}-mt{mt_counter}",
+                    "title": t_str,
+                    "done": done,
+                })
+                mt_counter += 1
+
+    # Weekly Tasks (Row 125+: WEEK 1..WEEK 5, OTHERS at cols I, P, W, AD, AK, AR)
+    week_names = ["WEEK 1", "WEEK 2", "WEEK 3", "WEEK 4", "WEEK 5", "OTHERS"]
+    week_cols = [9, 16, 23, 30, 37, 44]
+    weekly_tasks: dict[str, list[dict[str, Any]]] = {w: [] for w in week_names}
+    wt_header_row = next((r for r in range(115, max_row + 1) if str(cells.get((r, 2), "")).strip().upper() == "WEEKLY TASKS"), 125)
+    wt_counter = 1
+    for w_name, c in zip(week_names, week_cols):
+        for r in range(wt_header_row + 2, min(wt_header_row + 17, max_row + 1)):
+            title = cells.get((r, c + 1))
+            if title is not None and str(title).strip() != "":
+                t_str = str(title).strip()
+                if t_str.upper().startswith("TOTAL TASKS"):
+                    continue
+                done = bool(to_binary(cells.get((r, c), 0)))
+                weekly_tasks[w_name].append({
+                    "id": f"{month_id}-wt{wt_counter}",
+                    "title": t_str,
+                    "done": done,
+                })
+                wt_counter += 1
+
+    notes = str(cells.get((mt_header_row + 2, 26), "")).strip()
+
     return {
         "id": month_id,
         "sheet_name": sheet_name,
@@ -227,6 +269,9 @@ def parse_monthly_sheet(sheet_name: str, cells: dict[tuple[int, int], Any]) -> d
         "days_in_month": days_in_month,
         "habits": habits,
         "tasks_by_date": dict(sorted(tasks_by_date.items())),
+        "monthly_tasks": monthly_tasks,
+        "weekly_tasks": weekly_tasks,
+        "notes": notes,
     }
 
 
@@ -322,6 +367,12 @@ def save_json_atomic(data: dict[str, Any], out_path: Path = OUTPUT_JSON) -> None
 
 
 if __name__ == "__main__":
+    if OUTPUT_JSON.exists():
+        raise SystemExit(
+            f"Refusing to overwrite {OUTPUT_JSON}\n"
+            "It holds your ticks, logs and any months created in the app, which are not in the Excel file.\n"
+            "To add new items from Excel, open the planner and use the sync button > Merge New Items from Excel."
+        )
     payload = parse_workbook()
     save_json_atomic(payload)
     total_habits = sum(len(m["habits"]) for m in payload["months"])

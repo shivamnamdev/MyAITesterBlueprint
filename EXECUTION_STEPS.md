@@ -312,7 +312,7 @@ python3 tools/cli.py list
 ## 📌 Individual Project: Yearly Habit & Goal Command Center (`Individual-Projects/Yearly Habit and goal Planner`)
 
 ### Overview
-A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx` (`Dec 2025` – `Dec 2026` monthly habit/task trackers + `BONUS Goal Tracker`). Features an aggressive dark-obsidian/crimson/emerald theme, **Yearly Command Center** (KPI rings, monthly trend chart, 365-day heatmap, Top 10 consistent habits), **Monthly Arena** (interactive 31-day habit matrix with live streak & daily progress charts, plus week-filtered Daily Tasks), **Goals War Room** (Areas of Life progress, goal cards with rewards, deadlines, and checkable steps), and optional Excel merge/JSON backup with local persistence in `data/planner_data.json`.
+A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx` (`Dec 2025` – `Dec 2026` monthly habit/task trackers + `BONUS Goal Tracker`). Features an aggressive dark-obsidian/crimson/emerald theme, **Yearly Command Center** (KPI rings, monthly trend chart, 365-day heatmap, Top 10 consistent habits), **Monthly Arena** (interactive 31-day habit matrix with live streak & daily progress charts, plus week-filtered Daily Tasks & 1-click Rollover), **Goals War Room** (Areas of Life progress, goal cards with rewards, deadlines, and checkable steps), **Flow & Vault** (Conversational Quick-Command Bar with optional voice input, Daily Energy Check-In, Side Quests & 7-Day Sprints, Trophy & Medal Vault, and PWA installability), and optional Excel merge/JSON backup with local persistence in `data/planner_data.json`.
 
 ### Prerequisites
 * **Python**: v3.9+ (uses Python standard library only; no external `pip` packages required)
@@ -323,6 +323,8 @@ A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard s
 cd "Individual-Projects/Yearly Habit and goal Planner"
 
 # 2. (Optional) Re-parse Excel workbook into data/planner_data.json
+#    Only runs if planner_data.json does not exist yet; it refuses to overwrite existing data.
+#    To pull new items from Excel, use the sync button in the app (Merge New Items from Excel).
 python3 tools/parse_workbook.py
 
 # 3. Launch the interactive dashboard server (default port 8765)
@@ -333,6 +335,7 @@ chmod +x start.sh
 python3 tools/server.py
 ```
 * **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
+* **New month**: use **Start <month>** on the Today banner or in the Week/Month month bar to create a month that is not in the Excel file.
 
 ---
 
