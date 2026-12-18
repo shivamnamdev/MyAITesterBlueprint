@@ -7,7 +7,7 @@
   - `architecture/` — Technical SOPs (updated before code changes).
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
-  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
+  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
   - `tests/` — `unittest` suites for the tools and the API (`python3 -m unittest discover -s tests`).
 - **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
 - **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays. An unlogged vital is `0` / `—`, never a placeholder.
@@ -22,7 +22,7 @@
   - **Today:** hero date and completion ring, "Clear your head" command bar, Top 3, Today's Plan (grouped by a time written in the title), Water / Sleep / Move, all of this month's habits with 7-day trail and current streak, Reading, Mood and Energy check-in, The List (monthly tasks), Streaks, One line a day, the year card, and Side Quests.
   - **Week:** month selector, `SELECT WEEK` filter (`ALL`, `WEEK 1`..`WEEK 5`, `OTHERS`), summary ring and one column of weekly tasks per week.
   - **Year:** the current calendar year (falls back to the latest year with data): word of the year, 8-area life wheel (1–10), radar and a day-by-day heatmap.
-  - **Month:** month selector, daily summary, consistency wave, top and least consistent habits, daily and monthly task donuts, day-by-day task calendar, monthly task checklist, and the full habit matrix (click a cell to toggle `0`/`1`).
+  - **Month (SOP 07):** month selector; row 1 = Daily Summary, Daily Habit Consistency Wave, Daily Tasks; row 2 = Monthly Tasks, `<MON YYYY> — Monthly Tasks` checklist, `<MON YYYY> — Monthly Accomplishment`; then two sliding tabs. **Daily Tasks Calendar** is a true Monday-first month grid (day 1 sits in its real weekday column, so a Sunday start is the 7th tile). **Day Habit Matrix** shows Top 10 most and least consistent side by side, then the matrix with `WEEK 1..5`, a weekday-letter row (as in the workbook) and the day numbers; click a cell to toggle `0`/`1`.
   - **Goals:** the 5 Areas of Life, goal cards with status cycling (`✕ Not Started` → `○ In Progress` → `✓ Achieved`), reward, deadline and checkable steps.
 - **New Month:** a month that is not in the workbook is created from the previous one (SOP 05).
 - **Conversational Command Bar:** a plain line becomes a task for today; recognised prefixes are `done:`, `add task:`, `add habit:`, `energy:`, `quest:`, `roll over` (SOP 03).
@@ -132,5 +132,7 @@
 - `2026-12-16`: Finalized JSON Data Schema and Behavioral Rules after Phase 1 Discovery.
 - `2026-12-17`: Added Flow & Gamification extensions (`energy_logs`, `side_quests`, conversational command bar, task rollover, medals, PWA).
 - `2026-12-17`: Rebuilt Today view (`web/today.js`, `web/today.css`, SOP 04); documented `vitals` schema incl. new `vitals.book`. Today view and command bar are pinned to the local current month.
+- `2026-12-18`: Month view redesigned (SOP 07): new tile order, Monday-first calendar, sliding Calendar / Habit Matrix tabs, weekday letters in the matrix. No schema change.
+- `2026-12-18`: Daily-task dates are now taken from header position (Sept sheet has text dates, Nov/Dec sheets still hold Oct serials), and Excel merge moves out-of-month rows to the right month (SOP 01). No schema change.
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.

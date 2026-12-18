@@ -45,3 +45,13 @@
 - `task_plan.md` and `findings.md` brought up to date; Vercel deployment planned (Phase 5b) and its constraints recorded, not started.
 - Added `tests/` (57 `unittest` tests) and verified they catch 13 re-introduced bugs.
 - Still open: original Discovery answers were never recorded; see `task_plan.md` Open items.
+
+## Month view redesign (2026-12-18)
+- SOP `architecture/07_month_view.md` written first. New `web/month_logic.js` (pure maths) and `web/month_view.js`; `index.html`, `app.js`, `styles.css` updated.
+- Tiles: Daily Summary / Consistency Wave / Daily Tasks, then Monthly Tasks / `<MON YYYY> — Monthly Tasks` / `<MON YYYY> — Monthly Accomplishment`. Two sliding tabs: Daily Tasks Calendar (Monday-first, real weekday offset) and Day Habit Matrix (Top 10 most / least, WEEK row, weekday letters, day numbers).
+- Tests: `tests/month_logic.test.js` (node), `tests/test_js_logic.py`, `tests/test_weekday_header_matches_excel.py` (letters equal the workbook's row 11 for every sheet). Real-click Chrome check of tile order, day-1 column for Jan/Feb/Nov/Dec 2026, toggle/remove, slider, keyboard, no overflow, no JS errors.
+- Bug found by the browser check: `overflow:hidden` let focus/scroll-into-view shift the slider sideways; fixed with `overflow:clip`.
+
+## Sept / Nov / Dec daily tasks missing (2026-12-18)
+- Cause: Sept date headers are text (`1 -Sept`), skipped by the numeric-serial check; Nov and Dec headers still hold October serials, so their tasks were filed under `2026-10-DD` and never showed in those months.
+- Fix: SOP 01 updated first; `parse_workbook.py` reads dates by header position (`is_day_header`); `server.repair_misdated_tasks` runs inside `merge_from_excel`. New `tests/test_parse_workbook_dates.py` (9 tests). Dry run on a copy of the live data: Sept 74, Nov 81, Dec 26 tasks, none outside their month. Live data not touched; run Excel merge to apply.
