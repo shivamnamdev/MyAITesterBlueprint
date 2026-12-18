@@ -335,6 +335,7 @@ chmod +x start.sh
 python3 tools/server.py
 ```
 * **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
+* **Tests**: from the project folder, `python3 -m unittest` (57 tests, ~12 s; uses temporary data, never your `planner_data.json`).
 * **New month**: use **Start <month>** on the Today banner or in the Week/Month month bar to create a month that is not in the Excel file.
 
 ---

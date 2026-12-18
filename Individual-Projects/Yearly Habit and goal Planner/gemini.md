@@ -7,17 +7,26 @@
   - `architecture/` — Technical SOPs (updated before code changes).
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
-  - `web/` — Interactive multi-page/multi-view SPA dashboard (`index.html`, `styles.css`, `app.js`).
+  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
+  - `tests/` — `unittest` suites for the tools and the API (`python3 -m unittest discover -s tests`).
 - **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
-- **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays.
+- **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays. An unlogged vital is `0` / `—`, never a placeholder.
+- **Today Is Local And Month-Pinned:** "Today" is the local calendar date (never UTC). The Today view and command bar read and write only today's month, never a fallback month.
+- **Nothing Is Overwritten Or Resurrected:** `parse_workbook.py` refuses to overwrite existing data; `/api/sync/excel` only merges; items the user deletes are tombstoned in `deleted` and never re-merged from Excel.
+- **Everything Addable Is Removable** (SOP 06). Removing data that cannot be re-added cheaply (habits, goals, quests) asks for confirmation.
+- **Failures Are Visible:** A failed request shows a message; it never fails silently.
 
-## 2. Behavioral Rules (Aggressive Goal-Driven UX)
-- **Theme ("Aggressive Push"):** Dark obsidian/carbon surfaces (`#0A0C10`, `#12151C`, `#191D26`) paired with high-urgency electric crimson (`#FF3B30`), amber/gold (`#FF9F0A`), and neon emerald (`#00E676`) for achieved targets.
-- **Multi-View Navigation + Toggles:**
-  - **Yearly Command Center:** Year/Range toggle (`All (Dec 2025 – Dec 2026)` vs `2026 Only`), monthly habit & task trend charts, 365-day activity heatmap, Top 10 Most Consistent Habits leaderboard, and Goal Momentum summary.
-  - **Monthly Habit & Task Arena:** Month selector (`Dec 2025` through `Dec 2026`), interactive 31-day habit grid (click any cell to toggle `0`/`1`, live streak & progress recalculation), Daily Percentage Progress bar chart, and Weekly/Daily Tasks interactive checklist with week filter (`ALL`, `Week 1`..`Week 5`) and ability to add new tasks or habits.
-  - **Goals & Areas of Life War Room:** 5 Areas of Life (`Finances`, `Career`, `Personal Growth`, `Health & Wellness`, `Relationships`), interactive Goal Cards with status cycling (`✕ Not Started` → `○ In Progress` → `✓ Achieved`), deadline countdowns, reward badges, checkable 8-step action checklists, and ability to add new goals.
-- **Tempting Visual Feedback:** Progress rings, streak fire badges, "Gap to Target" urgency callouts, and instant chart updates on every click.
+## 2. Behavioral Rules (Goal-Driven "Not Another Planner" UX)
+- **Theme:** Dark glass bento on near-black (`#07080A` / `#0D0F13`) with an accent colour and ambient glow. Default accent is orange (`#FF5A1F`); five themes (Orange, Pink, Blue, Green, Warm Paper Light) via the theme button, saved in `localStorage`.
+- **Five Views (tabs):**
+  - **Today:** hero date and completion ring, "Clear your head" command bar, Top 3, Today's Plan (grouped by a time written in the title), Water / Sleep / Move, all of this month's habits with 7-day trail and current streak, Reading, Mood and Energy check-in, The List (monthly tasks), Streaks, One line a day, the year card, and Side Quests.
+  - **Week:** month selector, `SELECT WEEK` filter (`ALL`, `WEEK 1`..`WEEK 5`, `OTHERS`), summary ring and one column of weekly tasks per week.
+  - **Year:** the current calendar year (falls back to the latest year with data): word of the year, 8-area life wheel (1–10), radar and a day-by-day heatmap.
+  - **Month:** month selector, daily summary, consistency wave, top and least consistent habits, daily and monthly task donuts, day-by-day task calendar, monthly task checklist, and the full habit matrix (click a cell to toggle `0`/`1`).
+  - **Goals:** the 5 Areas of Life, goal cards with status cycling (`✕ Not Started` → `○ In Progress` → `✓ Achieved`), reward, deadline and checkable steps.
+- **New Month:** a month that is not in the workbook is created from the previous one (SOP 05).
+- **Conversational Command Bar:** a plain line becomes a task for today; recognised prefixes are `done:`, `add task:`, `add habit:`, `energy:`, `quest:`, `roll over` (SOP 03).
+- **Instant Feedback:** progress rings, streak chains and chart updates on every click.
 
 ## 3. JSON Data Schema (`data/planner_data.json`)
 ```json
@@ -49,7 +58,15 @@
         "2026-01-01": [
           { "id": "t-1", "title": "Wake up at 6:30 am", "done": true }
         ]
-      }
+      },
+      "weekly_tasks": {
+        "WEEK 1": [{ "id": "2026-01-wt1", "title": "Learn Claude for certification", "done": false }],
+        "WEEK 2": [], "WEEK 3": [], "WEEK 4": [], "WEEK 5": [], "OTHERS": []
+      },
+      "monthly_tasks": [
+        { "id": "2026-01-mt1", "title": "Health Improvement | Diet | Exercise", "done": false }
+      ],
+      "notes": "Free text from the sheet (may be empty)"
     }
   ],
   "goals": [
@@ -104,6 +121,11 @@
   ]
 }
 ```
+
+**Schema notes**
+- `energy_logs` (command bar / `POST /api/energy`: `low|steady|high|beast`) and `vitals.days[d].energy` (Today's Check-in card: `Empty|Low|Steady|High|Full`) are two separate stores and are not synced. Known duplication.
+- `deleted` and `vitals.book` are absent until first used.
+- Dates are local `YYYY-MM-DD`. Month ids are `YYYY-MM`.
 
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.

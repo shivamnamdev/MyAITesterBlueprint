@@ -38,3 +38,10 @@
 - Deleted Excel-origin items are tombstoned in `data.deleted` so Merge from Excel does not bring them back.
 - Fixed: deleting every side quest re-seeded the defaults.
 - Verified with real mouse clicks against a copy of the data (31 checks).
+
+## 2026-12-18 — BLAST audit fixes
+- `gemini.md`: full month schema (`weekly_tasks`, `monthly_tasks`, `notes`), refreshed behavioral rules and invariants, schema notes.
+- `architecture/02_dashboard_server.md`: complete endpoint reference (was missing weekly task add/toggle, health, vitals, command, energy, month start, rollover).
+- `task_plan.md` and `findings.md` brought up to date; Vercel deployment planned (Phase 5b) and its constraints recorded, not started.
+- Added `tests/` (57 `unittest` tests) and verified they catch 13 re-introduced bugs.
+- Still open: original Discovery answers were never recorded; see `task_plan.md` Open items.
