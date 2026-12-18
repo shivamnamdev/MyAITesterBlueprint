@@ -1,7 +1,7 @@
-"""A small stand-in for Supabase (auth user lookup + planner_docs with row-level security).
+"""A small stand-in for Supabase (auth user lookup + habit_planner_docs with row-level security).
 
 It behaves like the real service for what the planner uses: a token identifies one user, and every
-read or write on planner_docs is restricted to that user's own row, whatever the query asks for.
+read or write on habit_planner_docs is restricted to that user's own row, whatever the query asks for.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ class FakeSupabase:
                                             "user": {"id": known[0], "email": creds.get("email")}})
                 if url.path == "/auth/v1/user":
                     return self._send(200, {"id": uid}) if uid else self._send(401, {"msg": "invalid JWT"})
-                if url.path != "/rest/v1/planner_docs":
+                if url.path != "/rest/v1/habit_planner_docs":
                     return self._send(404, {})
                 if outer.fail_with:
                     return self._send(outer.fail_with, {"message": "boom"})

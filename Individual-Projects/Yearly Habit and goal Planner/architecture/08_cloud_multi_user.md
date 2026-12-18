@@ -1,6 +1,6 @@
 # SOP 08 — Cloud deployment (Vercel) with multi-user login (Supabase)
 
-Status: **designed, not built** (2026-12-18). Decisions are the user's: Supabase for login and storage, new users start with an empty planner plus the Start-a-month flow, the owner's workbook data is imported into the owner's account only.
+Status: **built, not deployed** (2026-12-18). Decisions are the user's: Supabase for login and storage, new users start with an empty planner plus the Start-a-month flow, the owner's workbook data is imported into the owner's account only.
 
 ## Goals and non-goals
 - Many people sign in, each sees and edits **only their own** planner. Nobody can read another user's data, including by guessing ids or calling the API directly.
@@ -20,18 +20,21 @@ browser (web/ static)  --Bearer <Supabase access token>-->  Vercel Python functi
 - **Store interface.** `tools/store.py` defines `load()` and `save(doc)` (the store remembers the version it loaded; a save from a stale version raises `StoreConflict`). `FileStore` wraps today's JSON file (local mode, no login). `SupabaseStore(user_jwt)` reads and writes the user's row. `server.py` stops reading `DATA_FILE` directly and asks the store for the request.
 
 ## Data (Supabase)
+The planner can share a Supabase project that other apps already use: it adds **one dedicated table**, `public.habit_planner_docs`, and nothing else (`sql/01_habit_planner_docs.sql`). Things to know when the project is shared:
+- Sign-ups are project-wide. Anyone who signs up here is also a user of that project, and anyone with an account on another app in it can sign in here (and see only their own, empty planner). Check that no other table in the project has a policy that lets *any* `authenticated` user read or write (for example `using (true)` or no policy with RLS off), or new sign-ups here would gain access to it. Auth settings (email confirmation, site URL, email templates, rate limits) are also shared.
+- The table has RLS on, `anon` has no rights on it, and every policy is `user_id = auth.uid()`.
 ```sql
-create table planner_docs (
+create table habit_planner_docs (
   user_id    uuid primary key references auth.users on delete cascade,
   data       jsonb not null,
   version    integer not null default 1,
   updated_at timestamptz not null default now()
 );
-alter table planner_docs enable row level security;
-create policy "own row select" on planner_docs for select using (user_id = auth.uid());
-create policy "own row insert" on planner_docs for insert with check (user_id = auth.uid());
-create policy "own row update" on planner_docs for update using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own row delete" on planner_docs for delete using (user_id = auth.uid());
+alter table habit_planner_docs enable row level security;
+create policy "own row select" on habit_planner_docs for select using (user_id = auth.uid());
+create policy "own row insert" on habit_planner_docs for insert with check (user_id = auth.uid());
+create policy "own row update" on habit_planner_docs for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own row delete" on habit_planner_docs for delete using (user_id = auth.uid());
 ```
 - The function calls PostgREST **with the user's own access token**, so the database enforces isolation even if application code has a bug. The `service_role` key is never used by the function and is never shipped to the browser.
 - `user_id` always comes from the verified token (`sub`), never from the request body or URL.

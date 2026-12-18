@@ -2,7 +2,7 @@
 """Where a planner document is loaded from and saved to. SOP: architecture/08_cloud_multi_user.md
 
 FileStore     local single-user app: data/planner_data.json (unchanged behaviour).
-SupabaseStore cloud multi-user: one row per user in `planner_docs`, read and written with
+SupabaseStore cloud multi-user: one row per user in `habit_planner_docs`, read and written with
               the *user's own* access token so Supabase row-level security isolates users.
 """
 
@@ -111,7 +111,7 @@ def verify_token(base_url: str, anon_key: str, token: str, http: Http = urllib_h
 
 
 class SupabaseStore:
-    TABLE = "planner_docs"
+    TABLE = "habit_planner_docs"
 
     def __init__(self, base_url: str, anon_key: str, token: str, user_id: str, http: Http = urllib_http):
         self.base, self.anon, self.token, self.user_id, self.http = base_url.rstrip("/"), anon_key, token, user_id, http
