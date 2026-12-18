@@ -747,3 +747,27 @@ tr:hover .rm-wrap .rm-btn { opacity: 1; }
 .habit-table th.wk-group { text-align: center; font-size: 10px; letter-spacing: .08em; color: var(--text-muted); border-bottom: 1px solid var(--border); }
 .habit-table th.wd { font-size: 10px; color: var(--text-muted); font-weight: 800; }
 .habit-table th.wk-end { color: var(--accent); }
+
+/* ===== Sign-in (cloud app, SOP 08) ===== */
+body.auth-locked > :not(#authOverlay):not(script) { display: none !important; }
+#authOverlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: var(--bg-base); z-index: 1000; }
+.auth-card { width: min(380px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 28px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.auth-brand { font-weight: 900; letter-spacing: .1em; font-size: 12px; color: var(--accent); }
+.auth-card h2 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 900; }
+.auth-sub { margin: 0 0 4px; color: var(--text-muted); font-size: 13px; }
+.auth-google { min-height: 44px; display: flex; justify-content: center; margin: 8px 0 4px; }
+.auth-msg { min-height: 18px; font-size: 12.5px; color: var(--accent-2); text-align: center; }
+
+.cal-add { margin-left: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-strong); background: none; color: var(--text-muted);
+  font-size: 14px; line-height: 1; cursor: pointer; padding: 0; }
+.cal-add:hover, .cal-add:focus-visible { color: #fff; background: var(--accent); border-color: var(--accent); outline: none; }
+.cal-tile-head .cal-count { margin-left: auto; }
+.cal-add-input { width: 100%; box-sizing: border-box; padding: 5px 8px; font-size: 11px; margin-bottom: 4px; }
+.nm-add { border-style: dashed; }
+
+/* No month yet: show only the Start card */
+#view-matrix.is-empty .month-row { grid-template-columns: minmax(0, 520px); }
+#view-matrix.is-empty .month-row > .bento:not(#monthDailySummaryCard),
+#view-matrix.is-empty .month-row-2, #view-matrix.is-empty .month-tabs, #view-matrix.is-empty .month-slider { display: none; }
+#view-week.is-empty .excel-week-layout { grid-template-columns: minmax(0, 520px); }
+#view-week.is-empty .excel-week-layout > .bento:not(#weeklySummaryCard) { display: none; }

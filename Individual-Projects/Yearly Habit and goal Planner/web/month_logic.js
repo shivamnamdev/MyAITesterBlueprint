@@ -32,7 +32,17 @@
     return groups;
   }
 
+  /** Month id to open first: today's month, else the latest before it, else the earliest. */
+  function defaultMonthId(ids, todayIso) {
+    const sorted = [...ids].sort();
+    const cur = todayIso.slice(0, 7);
+    if (sorted.includes(cur)) return cur;
+    const before = sorted.filter((id) => id < cur);
+    return before.length ? before[before.length - 1] : sorted[0];
+  }
+
   const api = {
+    defaultMonthId,
     WEEKDAYS, SHORT, LETTERS, weekdayIndex, daysIn, calendarWeeks, weekGroups,
     weekdayLetter: (y, m, d) => LETTERS[weekdayIndex(y, m, d)],
     weekdayName: (y, m, d) => WEEKDAYS[weekdayIndex(y, m, d)],

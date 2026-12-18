@@ -13,7 +13,26 @@
 
   function open(id) {
     const source = (state.data.months || []).filter((m) => m.id < id).sort((a, b) => a.id.localeCompare(b.id)).pop();
-    if (!source) return showToast("No earlier month to carry habits from");
+    if (!source) {  // nothing earlier to carry over: the month starts empty and habits are added afterwards (SOP 05)
+      openModal(`Start ${labelOf(id)}`, `
+        <p class="nm-note">There is no earlier month to copy from, so ${labelOf(id)} starts empty. Add your own habits and tasks once it is ready.</p>
+        <button class="btn-sort nm-go" id="nmGo">Start ${labelOf(id)}</button>`);
+      $("#nmGo").onclick = async () => {
+        $("#nmGo").disabled = true;
+        try {
+          const res = await api("/api/month/start", "POST", { month_id: id });
+          state.data = res.data;
+          state.selectedMonthId = id;
+          closeModal();
+          renderAll();
+          showToast(`${labelOf(id)} is ready. Add your first habit with + Add Habit.`);
+        } catch (err) {
+          $("#nmGo").disabled = false;
+          showToast(err.message);
+        }
+      };
+      return;
+    }
     const openItems = (source.monthly_tasks || []).filter((t) => !t.done).length;
     openModal(`Start ${labelOf(id)}`, `
       <p class="nm-note">Pick the habits to bring over from ${escapeHtml(source.label)}. They start with no ticks, and ${escapeHtml(source.label)} stays as it is.</p>
@@ -54,17 +73,41 @@
     };
   }
 
+  function openAddMonth() {
+    openModal("Add a month", `
+      <p class="nm-note">Pick any month to add, for example to back-fill an earlier one. Months that already exist are not changed.</p>
+      <div class="form-group"><label for="nmPick">Month</label>
+        <input class="input" id="nmPick" type="month" min="2020-01" max="2035-12" placeholder="YYYY-MM" value="${idOf(new Date())}" /></div>
+      <div class="auth-msg" id="nmPickMsg" role="alert"></div>
+      <button class="btn-sort nm-go" id="nmPickGo">Continue</button>`);
+    $("#nmPickGo").onclick = () => {
+      const v = $("#nmPick").value.trim();
+      if (!/^20(2\d|3[0-5])-(0[1-9]|1[0-2])$/.test(v)) { $("#nmPickMsg").textContent = "Enter a month between 2020-01 and 2035-12."; return; }
+      if (exists(v)) { state.selectedMonthId = v; closeModal(); renderAll(); showToast(`${labelOf(v)} already exists, opened it.`); return; }
+      closeModal();
+      open(v);
+    };
+  }
+  window.openAddMonth = openAddMonth;
+  window.openStartOffered = () => { const id = offered(); id ? open(id) : openAddMonth(); };
+
   window.renderNewMonthEntries = () => {
     const id = offered();
     ["#weekMonthPills", "#monthPills"].forEach((sel) => {
       const bar = $(sel);
-      bar.querySelector(".nm-pill")?.remove();
-      if (!id) return;
-      const b = document.createElement("button");
-      b.className = "month-pill nm-pill";
-      b.textContent = `+ Start ${labelOf(id)}`;
-      b.onclick = () => open(id);
-      bar.appendChild(b);
+      bar.querySelectorAll(".nm-pill").forEach((p) => p.remove());
+      if (id) {
+        const b = document.createElement("button");
+        b.className = "month-pill nm-pill";
+        b.textContent = `+ Start ${labelOf(id)}`;
+        b.onclick = () => open(id);
+        bar.appendChild(b);
+      }
+      const add = document.createElement("button");
+      add.className = "month-pill nm-pill nm-add";
+      add.textContent = "+ Add month";
+      add.onclick = openAddMonth;
+      bar.appendChild(add);
     });
 
     const banner = $("#todayNewMonth");

@@ -55,3 +55,24 @@
 ## Sept / Nov / Dec daily tasks missing (2026-12-18)
 - Cause: Sept date headers are text (`1 -Sept`), skipped by the numeric-serial check; Nov and Dec headers still hold October serials, so their tasks were filed under `2026-10-DD` and never showed in those months.
 - Fix: SOP 01 updated first; `parse_workbook.py` reads dates by header position (`is_day_header`); `server.repair_misdated_tasks` runs inside `merge_from_excel`. New `tests/test_parse_workbook_dates.py` (9 tests). Dry run on a copy of the live data: Sept 74, Nov 81, Dec 26 tasks, none outside their month. Live data not touched; run Excel merge to apply.
+
+## Default month (2026-12-18)
+- Month and Week tabs now open on today's month: `MonthLogic.defaultMonthId` (node-tested) applied once in `init()`. Checked in Chrome: Dec 2026 pill active on both tabs.
+
+## Cloud multi-user build (2026-12-18, branch feat/habit-planner-cloud)
+- Built without credentials. Auth switched from Supabase to Google sign-in plus Upstash Redis storage (user's decision; Supabase accounts are shared across a project's apps).
+- Code: `tools/store.py`, `tools/session.py`, `tools/env_loader.py`, cloud mode in `server.py` (`/api/auth/google`, `/api/config`, 401/409/503, Excel sync 404), `web/auth.js` + sign-out button, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py <email>`.
+- Tests: `tests/fake_cloud.py` (fake Google token check and Upstash), `test_session.py`, `test_cloud.py`, `test_cloud_deploy.py`, empty-planner month tests. Local mode unchanged. Browser run with a stubbed Google button: login screen hides the planner, sign-in, empty planner, Start month, add habit, sign-out, a second user sees nothing of the first, first user's data persists, tampered and expired sessions return to login.
+- Bugs the tests caught: Start month refused on an empty planner (`new_month.js`); a non-string token raised a TypeError instead of a 401 (`session.py`).
+- Not yet verified against the real services: real Google sign-in, real Upstash Lua scripts, Vercel's Python runtime. Next: user supplies the credentials listed in `task_plan.md` Phase 5b.
+
+## First deploy (2026-12-18)
+- Vercel project `habit-planner` created; env vars (`GOOGLE_CLIENT_ID`, `SESSION_SECRET`, `UPSTASH_REDIS_REST_URL/TOKEN`) set for production and preview, secrets stored as sensitive. Live at https://habit-planner-amber.vercel.app.
+- Upstash checked for real: round trip, Unicode, stale-save rejection. Live API checked with minted sessions for two throwaway users (deleted afterwards): isolation holds, tampered tokens 401, `/data/*` and `/tools/*` are 404.
+- Vercel's CLI connected the GitHub repo to the project; disconnecting needs the user's approval (pushes to the repo would otherwise trigger builds of the repo root).
+- Pending: Google authorised origin, real Google sign-in test, data import, sign-up policy.
+
+## Add data without the spreadsheet (2026-12-18)
+- Report: on the deployed portal there was no way to add weekly or monthly data. A new cloud user had no month, so Week and Month rendered blank tiles and the add boxes never appeared.
+- Fix (SOP 05 and 07 first): Start-month card on empty Week/Month, `+ Add month` for any month, `+` per calendar day, empty-state Add Habit, input validation on `/api/task/add` and `/api/weekly_task/add`. `start_month` no longer fails when nothing earlier exists.
+- Checked with real clicks as a new cloud user: start month, monthly task, daily task from a calendar tile, habit, weekly tasks in WEEK 2 and OTHERS, back-fill 2026-06, existing and out-of-range months.

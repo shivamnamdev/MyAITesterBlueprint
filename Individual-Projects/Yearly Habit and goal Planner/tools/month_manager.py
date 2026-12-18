@@ -30,9 +30,8 @@ def start_month(
     if any(m["id"] == month_id for m in months):
         raise MonthError(f"{month_id} already exists", 409)
     earlier = [m for m in months if m["id"] < month_id]
-    if not earlier:
-        raise MonthError("No earlier month to carry habits from")
-    source = max(earlier, key=lambda m: m["id"])
+    # Nothing earlier (empty planner, or a month before all others): start empty, the user adds habits (SOP 05)
+    source = max(earlier, key=lambda m: m["id"]) if earlier else {"habits": [], "monthly_tasks": [], "days_in_month": 30}
 
     year, month = int(month_id[:4]), int(month_id[5:])
     length = calendar.monthrange(year, month)[1]

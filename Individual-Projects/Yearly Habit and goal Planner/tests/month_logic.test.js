@@ -67,3 +67,13 @@ test("workbook-style WEEK 1..5 groups", () => {
   assert.deepEqual(L.weekGroups(28).map((g) => g.end), [7, 14, 21, 28]);
   assert.deepEqual(L.weekGroups(30).at(-1), { n: 5, start: 29, end: 30 });
 });
+
+test("default month: today's month, else latest before today, else earliest", () => {
+  const ids = ["2025-12", "2026-01", "2026-10", "2026-12"];
+  assert.equal(L.defaultMonthId(ids, "2026-12-18"), "2026-12");
+  assert.equal(L.defaultMonthId(ids, "2026-11-05"), "2026-10"); // no Nov: latest earlier month
+  assert.equal(L.defaultMonthId(ids, "2027-03-01"), "2026-12");
+  assert.equal(L.defaultMonthId(ids, "2024-06-01"), "2025-12"); // before all data
+  assert.equal(L.defaultMonthId(["2026-12", "2026-01"], "2026-12-31"), "2026-12"); // unsorted input
+  assert.equal(L.defaultMonthId([], "2026-12-18"), undefined);
+});

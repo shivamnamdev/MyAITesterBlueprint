@@ -23,27 +23,48 @@ sys.path.insert(0, str(TOOLS_DIR))
 import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import month_manager  # noqa: E402
+import store as storemod  # noqa: E402
+import session as sessionmod  # noqa: E402
+from env_loader import load_env  # noqa: E402
+
+load_env()  # .env is optional and never overrides real environment variables
 
 DATA_LOCK = threading.Lock()
+_REQUEST = threading.local()  # holds the store for the request being handled
+
+
+def cloud_mode() -> bool:
+    """Cloud = many users, Google sign-in and Upstash storage (SOP 08). Local = one user, JSON file."""
+    return os.environ.get("PLANNER_MODE", "").lower() == "cloud"
 
 
 def now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
+def current_store():
+    return getattr(_REQUEST, "store", None) or storemod.FileStore(DATA_FILE)
+
+
 def load_data() -> dict[str, Any]:
-    if not DATA_FILE.exists():
-        payload = parse_workbook.parse_workbook()
-        command_parser.ensure_flow_fields(payload)
-        parse_workbook.save_json_atomic(payload, DATA_FILE)
-        return payload
-    with DATA_FILE.open("r", encoding="utf-8") as f:
-        return command_parser.ensure_flow_fields(json.load(f))
+    return current_store().load()
 
 
 def save_data(data: dict[str, Any]) -> None:
-    data.setdefault("meta", {})["last_updated_at"] = now_iso()
-    parse_workbook.save_json_atomic(data, DATA_FILE)
+    current_store().save(data)
+
+
+WEEK_KEYS = ("WEEK 1", "WEEK 2", "WEEK 3", "WEEK 4", "WEEK 5", "OTHERS")
+
+
+def _valid_day(month_id: str, date_key: str) -> bool:
+    """date_key must be a real calendar day that belongs to month_id (YYYY-MM)."""
+    if not date_key.startswith(month_id + "-"):
+        return False
+    try:
+        return dt.date.fromisoformat(date_key).isoformat() == date_key and date_key[:7] == month_id
+    except ValueError:
+        return False
 
 
 def bury(data: dict[str, Any], kind: str, key: str) -> None:
@@ -138,9 +159,57 @@ class PlannerHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8"))
 
+    def _bind_store(self) -> bool:
+        """Pick the store for this request. In cloud mode that needs a valid session; False = already answered."""
+        _REQUEST.store = None
+        if not cloud_mode():
+            return True
+        try:
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            claims = sessionmod.verify_token(token)  # the user id comes only from here
+            _REQUEST.store = storemod.UpstashStore(claims["sub"])
+            return True
+        except storemod.AuthError as err:
+            self._send_json(401, {"error": str(err), "auth": "required"})
+        except storemod.StoreError as err:
+            self._send_json(503, {"error": str(err)})
+        return False
+
+    def _guarded(self, handler) -> None:
+        try:
+            handler()
+        except storemod.AuthError as err:
+            self._send_json(401, {"error": str(err), "auth": "required"})
+        except storemod.StoreConflict as err:
+            self._send_json(409, {"error": str(err)})
+        except storemod.StoreError as err:
+            self._send_json(503, {"error": str(err)})
+        finally:
+            _REQUEST.store = None
+
     def do_GET(self) -> None:
+        self._guarded(self._handle_get)
+
+    def do_POST(self) -> None:
+        self._guarded(self._handle_post)
+
+    def _handle_get(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/api/config":
+            if cloud_mode():
+                client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+                if not client_id:
+                    self._send_json(503, {"error": "Cloud mode needs GOOGLE_CLIENT_ID"})
+                    return
+                self._send_json(200, {"cloud": True, "google_client_id": client_id})
+            else:
+                self._send_json(200, {"cloud": False})
+            return
+
         if parsed.path == "/api/data":
+            if not self._bind_store():
+                return
             with DATA_LOCK:
                 data = load_data()
             self._send_json(200, data)
@@ -164,8 +233,30 @@ class PlannerHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
-    def do_POST(self) -> None:
+    def _google_sign_in(self) -> None:
+        """Trade a Google ID token for our own session token (SOP 08)."""
+        try:
+            body = self._read_json()
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Invalid JSON"})
+            return
+        try:
+            who = sessionmod.verify_google_credential(body.get("credential"))
+        except PermissionError as err:
+            self._send_json(403, {"error": str(err)})
+            return
+        uid = sessionmod.user_id_from_google_sub(who["sub"])
+        token, exp = sessionmod.issue_token(uid, who["email"])
+        storemod.remember_email(who["email"], uid)
+        self._send_json(200, {"token": token, "email": who["email"], "expires_at": exp})
+
+    def _handle_post(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/api/auth/google" and cloud_mode():
+            self._google_sign_in()
+            return
+        if not self._bind_store():
+            return
         try:
             body = self._read_json()
         except json.JSONDecodeError:
@@ -252,6 +343,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 if not title or not date_key:
                     self._send_json(400, {"error": "date and title required"})
                     return
+                if not _valid_day(str(mid), str(date_key)):
+                    self._send_json(400, {"error": "date must be a real day inside that month"})
+                    return
                 for m in data["months"]:
                     if m["id"] == mid:
                         tasks = m.setdefault("tasks_by_date", {}).setdefault(date_key, [])
@@ -305,6 +399,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 title = str(body.get("title", "")).strip()
                 if not title or not wk:
                     self._send_json(400, {"error": "week_key and title required"})
+                    return
+                if wk not in WEEK_KEYS:
+                    self._send_json(400, {"error": "week_key must be WEEK 1 to WEEK 5 or OTHERS"})
                     return
                 for m in data["months"]:
                     if m["id"] == mid:
@@ -471,6 +568,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 return
 
             if parsed.path == "/api/sync/excel":
+                if cloud_mode():  # the workbook is never deployed
+                    self._send_json(404, {"error": "Excel sync is not available in the cloud app"})
+                    return
                 if body.get("mode", "merge") != "merge":
                     self._send_json(400, {"error": "Only mode 'merge' is supported"})
                     return
@@ -583,8 +683,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     port = int(os.environ.get("PORT", "8765"))
-    with DATA_LOCK:
-        load_data()
+    if not cloud_mode():
+        with DATA_LOCK:
+            load_data()
     server = ThreadingHTTPServer(("127.0.0.1", port), PlannerHandler)
     print(f"Yearly Habit & Goal Planner running at http://127.0.0.1:{port}")
     try:

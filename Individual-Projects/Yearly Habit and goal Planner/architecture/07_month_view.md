@@ -2,6 +2,9 @@
 
 Code: `web/month_view.js` (rendering), `web/month_logic.js` (pure calendar/weekday maths, unit-tested). Month ids are `YYYY-MM`; dates are local `YYYY-MM-DD`.
 
+## Which month opens
+Month and Week tabs open on **today's month** (local date). If the data has no such month, they open on the latest month before today, else the earliest month. This is chosen once, when the data first loads; after that the month pills decide. Today's view is unaffected (it is always pinned to today's month, SOP 04).
+
 ## Layout, top to bottom
 1. **Month pills** (plus "Start <month>" when offered, SOP 05).
 2. **Row 1 (three tiles):** `DAILY SUMMARY` · `DAILY HABIT CONSISTENCY WAVE` · `DAILY TASKS`.
@@ -22,6 +25,14 @@ Code: `web/month_view.js` (rendering), `web/month_logic.js` (pure calendar/weekd
 - `TOP 10 MOST CONSISTENT` and `TOP 10 LEAST CONSISTENT` side by side, above the matrix. Rate = ticks ÷ goal, capped at 100%.
 - The matrix header copies the workbook: a `WEEK 1..5` row (7-day blocks from day 1), a row with the **weekday letter** (`M T W T F S S`), then the day number. The full weekday name is in each letter's tooltip.
 - The letters come from the calendar, not from the workbook at run time. `tests/test_weekday_header_matches_excel.py` proves they equal the workbook's own letters for every month sheet.
+
+## Adding data (every kind must be addable in the app)
+- **No month yet:** Week and Month show a card with "Start <month>" and "+ Add month" instead of blank tiles.
+- **Daily task:** each calendar tile has a `+` that opens an inline box; Enter adds it to that date (`/api/task/add`, the date must be inside the month).
+- **Weekly task:** an `+ Add to WEEK n` box in every column of the Week tab, including `OTHERS`.
+- **Monthly task:** the box under the monthly checklist.
+- **Habit:** `+ Add Habit` on the matrix tab, and a prominent button in the matrix's empty state ("No habits yet").
+- The server rejects a daily task whose date is outside the month and a weekly task whose week is not `WEEK 1..5` or `OTHERS`.
 
 ## Rules
 - No data schema change and no new endpoints. Toggling and removing reuse the existing task and habit endpoints.

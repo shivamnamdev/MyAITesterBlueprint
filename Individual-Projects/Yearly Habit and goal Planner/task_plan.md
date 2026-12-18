@@ -32,14 +32,16 @@
 - [x] Update `EXECUTION_STEPS.md` in `MyAITesterBlueprint` root per repo policy
 - [x] Keep the Maintenance Log in `gemini.md` current
 
-### 5b. Cloud: Vercel (NOT STARTED, waiting on credentials)
-Decision (2026-12-18): deploy to **Vercel**. Credentials will be supplied in `.env` (gitignored; never committed, never printed).
-- [ ] Receive `.env` (expected: a Vercel token, plus project/team ids if needed) and verify it with a read-only call
-- [ ] Decide the persistence store (see `findings.md` section 8). The local JSON file cannot be the store on Vercel
-- [ ] Decide access control. The data is personal and a Vercel URL is public by default
-- [ ] Define the runtime shape (static `web/` + API functions) in an SOP **before** any code (SOP 08; SOP 07 is the Month view)
-- [ ] Deploy a preview, verify it with the same click tests used locally, then promote
-- [ ] Add the deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
+### 5b. Cloud: Vercel + multi-user Google sign-in (BUILT, not deployed; SOP 08)
+Decisions (2026-12-18): deploy to **Vercel**; **Sign in with Google**; storage in **Upstash Redis** added through Vercel (one compressed JSON document per user). Supabase was dropped: its accounts are shared by every app in a project and the user does not want planner sign-ups to join their other apps. Secrets live in gitignored `.env` and Vercel env; never committed, never printed.
+- [x] Decisions made, SOP `architecture/08_cloud_multi_user.md`
+- [x] `tools/store.py` (FileStore, UpstashStore with atomic create and compare-and-set save), `tools/session.py` (Google ID-token check, signed session tokens), `server.py` cloud mode, `web/auth.js`, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py`
+- [x] Tests against fakes of Google and Upstash: tokens, Google checks, two-user isolation, conflicts, outages, import; browser run with a stubbed Google button
+- [x] Credentials supplied (Google client id, Upstash, `VERCEL_TOKEN`); `SESSION_SECRET` generated. [ ] Sign-up policy still open (default: anyone with a Google account)
+- [x] Deployed 2026-12-18 to https://habit-planner-amber.vercel.app (Vercel project `habit-planner`, first deploy went to production). Live checks with minted sessions: 401 for bad tokens, empty planner from real Upstash, two-user isolation, Excel sync 404, data files not served
+- [ ] Add the site URL to the Google OAuth client's authorised JavaScript origins; test real Google sign-in with two accounts
+- [ ] Owner signs in once, then `python3 tools/import_user_data.py <email>`; promote to production
+- [ ] Add the deploy commands to `EXECUTION_STEPS.md`
 
 ## Phase 6: Iteration after launch (2026-12-17 and 2026-12-18)
 - [x] Flow & Gamification: command bar, energy, side quests, PWA (SOP 03)

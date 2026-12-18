@@ -2,7 +2,7 @@
 const state = {
   data: null,
   activeView: "today",
-  selectedMonthId: "2026-01",
+  selectedMonthId: "2026-01", // replaced by today's month once data loads (init)
   weekSelect: "ALL",
   monthSub: "calendar",
 };
@@ -36,7 +36,7 @@ function escapeHtml(s) {
 }
 
 async function api(url, method = "GET", body = null) {
-  const opts = { method, headers: {} };
+  const opts = { method, headers: { ...(window.Auth ? Auth.header() : {}) } };
   if (body) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
@@ -48,6 +48,10 @@ async function api(url, method = "GET", body = null) {
     throw new Error("Can't reach the planner server. Is it running?");
   }
   const json = await res.json();
+  if (res.status === 401 && window.Auth?.cloud) {
+    Auth.expired();
+    throw new Error("Please sign in again");
+  }
   if (json.error === "Unknown endpoint") throw new Error("The planner server is running old code. Restart it and reload this page.");
   if (!res.ok) throw new Error(json.error || "Request failed");
   return json;
@@ -119,7 +123,13 @@ function svgRing(percent, size = 76, label = "today") {
 function renderWeek() {
   const months = state.data.months || [];
   const month = months.find((m) => m.id === state.selectedMonthId) || months[0];
-  if (!month) return;
+  $("#view-week").classList.toggle("is-empty", !month);
+  if (!month) {
+    $("#weekMonthPills").innerHTML = "";
+    $("#weeklySummaryCard").innerHTML = emptyPlannerHtml("weekly");
+    $("#weekly6Col").innerHTML = "";
+    return;
+  }
 
   $("#weekMonthPills").innerHTML = months.map((m) => `
     <button class="month-pill ${m.id === month.id ? "active" : ""}" onclick="selectMonth('${m.id}')">${m.label}</button>
@@ -324,11 +334,29 @@ window.editWordOfYear = () => {
   };
 };
 
+function emptyPlannerHtml(kind) {
+  const what = kind === "weekly" ? "weekly tasks" : "daily tasks, monthly tasks and habits";
+  return `
+    <div class="bento-head"><span class="bento-label">NO MONTH YET</span></div>
+    <p class="bento-sub" style="margin:6px 0 14px;line-height:1.5">Start a month to add ${what}. You can also add any earlier month to back-fill.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-sort" type="button" onclick="openStartOffered()">Start this month</button>
+      <button class="pill-act" type="button" onclick="openAddMonth()">+ Add month</button>
+    </div>`;
+}
+
 /* ==================== RENDER MONTH (EXCEL MONTHLY DASHBOARD - IMAGE 2) ==================== */
 function renderMatrix() {
   const months = state.data.months || [];
   const month = months.find((m) => m.id === state.selectedMonthId) || months[0];
-  if (!month) return;
+  $("#view-matrix").classList.toggle("is-empty", !month);
+  if (!month) {
+    $("#monthPills").innerHTML = "";
+    $("#monthDailySummaryCard").innerHTML = emptyPlannerHtml("monthly");
+    ["#monthAreaChartCard", "#monthDailyTasksDonut", "#monthTasksDonut", "#monthTasksChecklistCard", "#monthAccomplishmentDonut",
+     "#monthTop10Card", "#monthLeast10Card", "#monthCalGrid", "#monthCalWeekdays", "#monthCalOutside", "#habitMatrix"].forEach((s) => ($(s).innerHTML = ""));
+    return;
+  }
 
   $("#monthPills").innerHTML = months.map((m) => `
     <button class="month-pill ${m.id === month.id ? "active" : ""}" onclick="selectMonth('${m.id}')">${m.label}</button>
@@ -603,7 +631,8 @@ function showSyncModal() {
       <button class="pill-act" id="btnExportHtml">📦 Export Standalone Single-File HTML</button>
     </div>
   `);
-  $("#btnMergeExcel").onclick = async () => {
+  if (Auth.cloud) $("#btnMergeExcel").remove();  // the workbook is not part of the cloud app
+  else $("#btnMergeExcel").onclick = async () => {
     const res = await api("/api/sync/excel", "POST", { mode: "merge" });
     state.data = res.data;
     closeModal();
@@ -714,7 +743,9 @@ async function init() {
     $("#btnVoiceCmd").style.display = "none";
   }
 
+  await Auth.ready();
   state.data = await api("/api/data");
+  state.selectedMonthId = MonthLogic.defaultMonthId((state.data.months || []).map((m) => m.id), todayIso()) || state.selectedMonthId;
   renderAll();
 }
 

@@ -31,7 +31,7 @@
       const cls = ["cal-tile", col >= 5 ? "wk-end" : "", dKey === today ? "is-today" : ""].join(" ");
       return `
         <div class="${cls}" data-date="${dKey}">
-          <div class="cal-tile-head"><span class="cal-num">${day}</span><span class="cal-count">${list.length ? `${done}/${list.length}` : ""}</span></div>
+          <div class="cal-tile-head"><span class="cal-num">${day}</span><span class="cal-count">${list.length ? `${done}/${list.length}` : ""}</span><button class="cal-add" type="button" aria-label="Add a task on ${dKey}" title="Add a task" onclick="openCalAdd('${month.id}','${dKey}',this)">+</button></div>
           <div class="cal-tile-body">${list.map((t) => taskRow(month, dKey, t)).join("")}</div>
         </div>`;
     }).join("");
@@ -45,6 +45,32 @@
         ${outside.map(([dKey, list]) => `
           <div class="cal-outside-day"><strong>${escapeHtml(dKey)}</strong>${list.map((t) => taskRow(month, dKey, t)).join("")}</div>`).join("")}
       </details>` : "";
+  };
+
+  window.openCalAdd = function (monthId, dKey, btn) {
+    const tile = btn.closest(".cal-tile");
+    if (tile.querySelector(".cal-add-input")) { tile.querySelector(".cal-add-input").focus(); return; }
+    const input = document.createElement("input");
+    input.className = "plan-inline-add cal-add-input";
+    input.placeholder = "New task, Enter to add";
+    input.setAttribute("aria-label", `New task for ${dKey}`);
+    tile.querySelector(".cal-tile-body").prepend(input);
+    input.focus();
+    input.onkeydown = async (e) => {
+      if (e.key === "Escape") { input.remove(); return; }
+      if (e.key !== "Enter") return;
+      const title = input.value.trim();
+      if (!title) return;
+      input.disabled = true;
+      try {
+        const res = await api("/api/task/add", "POST", { month_id: monthId, date: dKey, title });
+        state.data = res.data;
+        renderAll();
+      } catch (err) {
+        input.disabled = false;
+        showToast(err.message);
+      }
+    };
   };
 
   window.renderMonthMatrix = function (month) {
@@ -72,9 +98,12 @@
           <td><strong>${rate}%</strong></td>
         </tr>`;
     }).join("");
+    const empty = (month.habits || []).length ? "" : `<tr><td class="col-habit" colspan="${n + 3}" style="padding:22px 12px">
+        <b>No habits yet.</b> <span class="bento-sub">Add the habits you want to track this month.</span>
+        <button class="btn-sort" type="button" style="margin-left:10px" onclick="showAddHabitModal()">+ Add Habit</button></td></tr>`;
     $("#habitMatrix").innerHTML = `<thead>
       <tr><th class="col-habit" rowspan="3">HABIT</th>${weekRow}<th rowspan="3">GOAL</th><th rowspan="3">%</th></tr>
-      <tr>${letterRow}</tr><tr>${numRow}</tr></thead><tbody>${rows}</tbody>`;
+      <tr>${letterRow}</tr><tr>${numRow}</tr></thead><tbody>${rows}${empty}</tbody>`;
   };
 
   /* ---- sliding tabs ---- */
