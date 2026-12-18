@@ -24,6 +24,7 @@ import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import month_manager  # noqa: E402
 import store as storemod  # noqa: E402
+import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
 
 load_env()  # .env is optional and never overrides real environment variables
@@ -33,16 +34,8 @@ _REQUEST = threading.local()  # holds the store for the request being handled
 
 
 def cloud_mode() -> bool:
-    """Cloud = many users, Supabase login and storage (SOP 08). Local = one user, JSON file."""
+    """Cloud = many users, Google sign-in and Upstash storage (SOP 08). Local = one user, JSON file."""
     return os.environ.get("PLANNER_MODE", "").lower() == "cloud"
-
-
-def supabase_config() -> tuple[str, str]:
-    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    key = os.environ.get("SUPABASE_ANON_KEY", "")
-    if not url or not key:
-        raise storemod.StoreError("Cloud mode needs SUPABASE_URL and SUPABASE_ANON_KEY")
-    return url, key
 
 
 def now_iso() -> str:
@@ -154,16 +147,15 @@ class PlannerHandler(BaseHTTPRequestHandler):
         return json.loads(raw.decode("utf-8"))
 
     def _bind_store(self) -> bool:
-        """Pick the store for this request. In cloud mode that needs a valid login; False = already answered."""
+        """Pick the store for this request. In cloud mode that needs a valid session; False = already answered."""
         _REQUEST.store = None
         if not cloud_mode():
             return True
         try:
-            url, key = supabase_config()
             auth = self.headers.get("Authorization", "")
             token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-            uid = storemod.verify_token(url, key, token)
-            _REQUEST.store = storemod.SupabaseStore(url, key, token, uid)
+            claims = sessionmod.verify_token(token)  # the user id comes only from here
+            _REQUEST.store = storemod.UpstashStore(claims["sub"])
             return True
         except storemod.AuthError as err:
             self._send_json(401, {"error": str(err), "auth": "required"})
@@ -193,12 +185,11 @@ class PlannerHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/config":
             if cloud_mode():
-                try:
-                    url, key = supabase_config()
-                except storemod.StoreError as err:
-                    self._send_json(503, {"error": str(err)})
+                client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+                if not client_id:
+                    self._send_json(503, {"error": "Cloud mode needs GOOGLE_CLIENT_ID"})
                     return
-                self._send_json(200, {"cloud": True, "supabase_url": url, "supabase_anon_key": key})
+                self._send_json(200, {"cloud": True, "google_client_id": client_id})
             else:
                 self._send_json(200, {"cloud": False})
             return
@@ -229,8 +220,28 @@ class PlannerHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def _google_sign_in(self) -> None:
+        """Trade a Google ID token for our own session token (SOP 08)."""
+        try:
+            body = self._read_json()
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Invalid JSON"})
+            return
+        try:
+            who = sessionmod.verify_google_credential(body.get("credential"))
+        except PermissionError as err:
+            self._send_json(403, {"error": str(err)})
+            return
+        uid = sessionmod.user_id_from_google_sub(who["sub"])
+        token, exp = sessionmod.issue_token(uid, who["email"])
+        storemod.remember_email(who["email"], uid)
+        self._send_json(200, {"token": token, "email": who["email"], "expires_at": exp})
+
     def _handle_post(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/api/auth/google" and cloud_mode():
+            self._google_sign_in()
+            return
         if not self._bind_store():
             return
         try:

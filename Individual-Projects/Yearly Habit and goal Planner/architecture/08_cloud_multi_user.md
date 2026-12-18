@@ -1,87 +1,76 @@
-# SOP 08 — Cloud deployment (Vercel) with multi-user login (Supabase)
+# SOP 08 — Cloud deployment (Vercel) with multi-user Google sign-in
 
-Status: **built, not deployed** (2026-12-18). Decisions are the user's: Supabase for login and storage, new users start with an empty planner plus the Start-a-month flow, the owner's workbook data is imported into the owner's account only.
+Status: **being rebuilt** (2026-12-18). First design used Supabase Auth; replaced because Supabase accounts are shared by every app in a project, and the user does not want planner sign-ups to become users of their other apps. Decisions (the user's): **Sign in with Google** and **separate storage on Vercel (Upstash Redis)**. Supabase is not used at all.
 
 ## Goals and non-goals
-- Many people sign in, each sees and edits **only their own** planner. Nobody can read another user's data, including by guessing ids or calling the API directly.
-- The local single-user app (`./start.sh`, `data/planner_data.json`, Excel merge) keeps working exactly as today. Cloud mode is selected by environment, never by a code fork.
-- Not in scope for v1: sharing a planner between users, teams, admin views, Google login (added after email/password works), billing.
+- Many people sign in with Google; each sees and edits **only their own** planner. Nobody can read another user's data by guessing ids or calling the API directly.
+- The local single-user app (`./start.sh`, `data/planner_data.json`, Excel merge) is unchanged. Cloud mode is selected by environment (`PLANNER_MODE=cloud`), never by a code fork.
+- Out of scope for v1: sharing planners, admin views, other login providers, password accounts, email.
 
 ## Architecture
 ```
-browser (web/ static)  --Bearer <Supabase access token>-->  Vercel Python function api/index.py
-                                                              |  verifies the token, takes user id from it
-                                                              |  load doc -> apply existing logic -> save doc
-                                                              v
-                                                        Supabase Postgres  (row-level security)
+browser (web/ static) -- Google button --> Google  (returns a signed ID token)
+browser --POST /api/auth/google {credential}--> function: asks Google to validate it, checks audience,
+                                                 returns OUR session token (signed, 7 days)
+browser --Bearer <session token>--> function api/index.py: verifies signature + expiry locally,
+                                    user id = token's `sub`  ->  load / save  ->  Upstash Redis
 ```
-- **Static front end:** `web/` is served as static files. `vercel.json` rewrites `/api/*` to the function.
-- **One JSON document per user.** The document has exactly the shape in `gemini.md` section 3, so `command_parser`, `month_manager`, tombstones and every existing endpoint run unchanged. Only load and save change.
-- **Store interface.** `tools/store.py` defines `load()` and `save(doc)` (the store remembers the version it loaded; a save from a stale version raises `StoreConflict`). `FileStore` wraps today's JSON file (local mode, no login). `SupabaseStore(user_jwt)` reads and writes the user's row. `server.py` stops reading `DATA_FILE` directly and asks the store for the request.
+- **Static front end:** `web/` is static; `vercel.json` rewrites `/api/*` to the function.
+- **One JSON document per user**, exactly the shape in `gemini.md` section 3, so every existing endpoint, `command_parser`, `month_manager` and the tombstones run unchanged. Only load and save change.
+- **Store interface** (`tools/store.py`): `load()` and `save(doc)`. `FileStore` = today's JSON file (local). `UpstashStore(user_id)` = the cloud. A save from a stale version raises `StoreConflict`.
 
-## Data (Supabase)
-The planner can share a Supabase project that other apps already use: it adds **one dedicated table**, `public.habit_planner_docs`, and nothing else (`sql/01_habit_planner_docs.sql`). Things to know when the project is shared:
-- Sign-ups are project-wide. Anyone who signs up here is also a user of that project, and anyone with an account on another app in it can sign in here (and see only their own, empty planner). Check that no other table in the project has a policy that lets *any* `authenticated` user read or write (for example `using (true)` or no policy with RLS off), or new sign-ups here would gain access to it. Auth settings (email confirmation, site URL, email templates, rate limits) are also shared.
-- The table has RLS on, `anon` has no rights on it, and every policy is `user_id = auth.uid()`.
-```sql
-create table habit_planner_docs (
-  user_id    uuid primary key references auth.users on delete cascade,
-  data       jsonb not null,
-  version    integer not null default 1,
-  updated_at timestamptz not null default now()
-);
-alter table habit_planner_docs enable row level security;
-create policy "own row select" on habit_planner_docs for select using (user_id = auth.uid());
-create policy "own row insert" on habit_planner_docs for insert with check (user_id = auth.uid());
-create policy "own row update" on habit_planner_docs for update using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own row delete" on habit_planner_docs for delete using (user_id = auth.uid());
-```
-- The function calls PostgREST **with the user's own access token**, so the database enforces isolation even if application code has a bug. The `service_role` key is never used by the function and is never shipped to the browser.
-- `user_id` always comes from the verified token (`sub`), never from the request body or URL.
-- **Optimistic concurrency:** `update ... where user_id = :me and version = :expected`; zero rows updated means 409 and the client reloads. Replaces the in-process lock, which does not exist across serverless instances.
+## Sign-in
+1. The page loads Google Identity Services and shows the Google button (`web/auth.js`). `GET /api/config` supplies `{cloud: true, google_client_id}`; in local mode it returns `{cloud: false}` and no login is shown.
+2. Google returns an ID token to the page, which posts it to `POST /api/auth/google`.
+3. The server validates it by asking Google (`oauth2.googleapis.com/tokeninfo`), then requires: `aud` equals `GOOGLE_CLIENT_ID`, `iss` is `accounts.google.com` or `https://accounts.google.com`, not expired, `email_verified` true, a `sub` present. Any failure is 401.
+4. Optional closed group: if `ALLOWED_EMAILS` (comma list) is set, any other email gets 403 "not invited". Unset = anyone with a Google account.
+5. The server returns a **session token** `v1.<payload>.<signature>`: payload `{sub, email, exp}` (7 days), signature HMAC-SHA256 with `SESSION_SECRET` (at least 32 characters; the server refuses to run in cloud mode without it). The user id is `g-<sub>`.
+6. Every other API call must carry `Authorization: Bearer <session token>`. The server verifies signature (constant-time compare) and expiry itself, with no network call. Missing, malformed, tampered or expired -> 401 `{auth: "required"}` before any data is read. The user id comes **only** from the verified token, never from the body or URL.
+7. Sign-out deletes the token in the browser. Tokens are stateless, so one cannot be revoked before it expires; that is why they last 7 days. Changing `SESSION_SECRET` signs everyone out.
+8. On each sign-in the server also stores `habit-planner:email:<email> -> user id` so the owner's data can be imported by email (below).
 
-## Auth
-- Email and password through Supabase Auth REST (`/auth/v1/signup`, `/token?grant_type=password`, `/token?grant_type=refresh_token`, `/logout`). No SDK needed.
-- `web/auth.js`: login / sign-up screen, keeps `access_token` and `refresh_token` in `localStorage`, refreshes before expiry, and shows the login screen on any 401. `api()` in `app.js` adds `Authorization: Bearer`.
-- `GET /api/config` returns `{ cloud: true, supabase_url, supabase_anon_key }`. The anon key is public by design; isolation comes from RLS. In local mode it returns `{ cloud: false }` and no login screen is shown.
-- The function validates the token on **every** request by asking Supabase (`GET /auth/v1/user` with the bearer token and the anon key). Supabase checks signature, expiry and revocation, and returns the user id; the function never parses or trusts the token itself, so it needs no JWT secret and works with either Supabase key type. The answer is cached in memory for at most 30 s per token. Missing or invalid tokens get 401 before any data is read.
-- Email confirmation: on at launch (Supabase default). Password minimum 8 characters.
+## Data (Upstash Redis)
+- Key `habit-planner:v1:<user id>` is a hash with `v` (integer version) and `d` (the document: JSON, zlib-compressed, base64; about 70 KB for a year of data versus 560 KB raw, under Upstash's request size limit).
+- Access is Upstash's REST API with the read-write token, **server side only**. The token never reaches the browser.
+- **Create** and **save** are atomic Lua scripts: create only if the key does not exist; save only if `v` equals the version that was loaded (then `v + 1`). Zero means conflict -> 409. This replaces the in-process lock, which does not exist across serverless instances.
+- Because isolation now lives in this code rather than in the database, the key is built in exactly one place (`UpstashStore`) from the verified user id, and tests prove user B cannot reach user A's key through any endpoint.
+- This is a separate database from the user's Supabase project; nothing here can reach their other apps.
 
 ## New user
-- First `load()` for a user with no row creates `{ meta, months: [], goals: [], side_quests: <defaults>, vitals: {}, deleted: {...} }` and inserts it. **It never calls `parse_workbook`** (today's `load_data` does when the file is missing; that path stays local-only).
-- `month_manager.start_month` currently needs an earlier month to copy from. Change: when `months` is empty, create the month with **no habits** and let the user add them (`+ Add Habit`). This is the only change to `month_manager`; update SOP 05 and its tests with it.
-- The Today page already shows the "Start <month>" banner when the current month is missing; with an empty planner it is the first thing a new user sees.
+- First `load()` creates `{ meta, areas_of_life, months: [], goals: [], side_quests: <defaults>, vitals: {days: {}} }` and never calls `parse_workbook` (SOP 05: Start month on an empty planner makes a habit-less month).
 
 ## Cloud-mode differences
-- No Excel: `/api/sync/excel` returns 404 and the "Merge New Items from Excel" button is hidden. The workbook is never deployed; `.xlsx` stays out of the repo and the function bundle.
-- `/api/health` stays public and returns no user data.
-- Responses are `Cache-Control: no-store`. The service worker must not cache `/api/*`.
-- CORS: same origin only; no `Access-Control-Allow-Origin: *`.
+- No Excel: `/api/sync/excel` is 404 and the merge button is hidden. The workbook is never deployed.
+- `/api/health` and `/api/config` are public and hold no user data. Responses are `Cache-Control: no-store`. Same-origin only (no CORS headers).
 
 ## Importing the owner's data
-`tools/import_user_data.py` (one-off, run locally): signs in as the owner with email and password from `.env`, reads `data/planner_data.json`, and uploads it into the owner's own row through the same API. It uses the owner's token, not the service key. Refuses if the account already has months. The data file is never committed.
+`tools/import_user_data.py` (one-off, local): the owner signs in once on the deployed site (creating their empty planner), then runs `python3 tools/import_user_data.py you@gmail.com`. It looks the user up by the email index, refuses if that planner already has months, and writes `data/planner_data.json` into it using the Upstash credentials from `.env`. The data file is never committed.
 
 ## Secrets and config
 | Name | Where | Notes |
 |---|---|---|
-| `VERCEL_TOKEN` | local `.env` only | used by the deploy command, never printed or committed |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Vercel env + local `.env` | public values |
-| `PLANNER_MODE=cloud` | Vercel env | switches the server from the local file to Supabase with login |
-| `PLANNER_IMPORT_EMAIL`, `PLANNER_IMPORT_PASSWORD` | local `.env` only | for the one-off import |
-`.env` and `.vercel/` are gitignored. Nothing secret is logged.
+| `PLANNER_MODE=cloud` | set by `api/index.py` | switches to the multi-user app |
+| `GOOGLE_CLIENT_ID` | Vercel env + `.env` | public value; from Google Cloud Console (OAuth client, type Web) |
+| `SESSION_SECRET` | Vercel env + `.env` | 32+ random characters, server only |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Vercel env + `.env` | also accepted as `KV_REST_API_URL` / `KV_REST_API_TOKEN` (the names the Vercel integration sets) |
+| `ALLOWED_EMAILS` | Vercel env | optional invite list |
+| `VERCEL_TOKEN` | local `.env` only | used to deploy |
+`.env` and `.vercel/` are gitignored. Nothing secret is logged or returned.
 
-## Tests (before anything is deployed)
-1. Unit: `FileStore` and an in-memory fake store pass the same contract tests (load, save, version conflict).
-2. API with the fake store, two users: A's token cannot read, write or delete B's data; missing, expired, forged and wrong-signature tokens get 401; a body field `user_id` is ignored.
-3. New user starts empty and never triggers `parse_workbook`; `start_month` on an empty planner makes a habit-less month.
-4. Concurrency: two saves from the same version, the second gets 409.
-5. Preview deployment: two real test accounts, repeat the isolation checks over HTTP, then click-test sign-up, sign-in, add habit, toggle, sign-out, and "signed-out user sees only the login screen".
-6. Existing 68 tests still pass in local mode.
+## Tests (against fakes of Google and Upstash, before any deploy)
+1. Session tokens: valid, tampered payload, tampered signature, expired, wrong secret, malformed, no secret configured.
+2. Google check: wrong audience, wrong issuer, expired, unverified email, missing sub, allowlist.
+3. API with two users: every data endpoint 401 without a valid token; A's and B's planners are separate; a `user_id` in a body is ignored; the keys used in Redis only ever contain the caller's id.
+4. New user is empty and never parses the workbook; Start month works on an empty planner.
+5. Concurrency: stale save -> 409, nothing overwritten. Upstash outage -> 503.
+6. Import by email: right user only, refuses a planner that has data.
+7. Local mode unchanged (existing tests). Browser run with a stubbed Google button: login screen, sign-in, empty planner, second user sees nothing of the first, expired token returns to login.
+8. After deploy: the same checks with two real Google accounts. Real Google sign-in can only be tested then.
 
 ## Rollout
-Create the Supabase project and run the SQL (needs the user's Supabase access) -> build behind `cloud` mode -> preview deploy and test -> import the owner's data -> promote to production -> share the vercel.app link. Add the deploy commands to `EXECUTION_STEPS.md`.
+Google OAuth client + Upstash database (via Vercel) -> deploy a preview -> two-account check -> owner signs in and imports data -> production -> share the link. Add the deploy commands to `EXECUTION_STEPS.md`.
 
 ## Open risks
-- Free-tier limits and cold starts (Python function plus a network call per request); acceptable for personal use, revisit if slow.
-- One JSON document per user is simple and matches today's code, but rewrites the whole document on each change. Fine at this size (a year of data is well under 1 MB); move to tables only if it grows.
-- A shared public link means anyone can sign up. Optionally restrict sign-ups (invite list or email domain) if the user wants a closed group.
+- Stateless sessions cannot be revoked early (mitigated by 7 days and the secret rotation).
+- No rate limiting on sign-in beyond Vercel's own; Google validates the token, so brute force is not possible, but a flood costs function time.
+- Anyone with a Google account can sign up unless `ALLOWED_EMAILS` is set.

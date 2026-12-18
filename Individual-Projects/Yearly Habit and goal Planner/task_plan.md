@@ -32,18 +32,15 @@
 - [x] Update `EXECUTION_STEPS.md` in `MyAITesterBlueprint` root per repo policy
 - [x] Keep the Maintenance Log in `gemini.md` current
 
-### 5b. Cloud: Vercel + multi-user login (DESIGNED, not built; SOP 08)
-Decisions (2026-12-18): deploy to **Vercel**; **Supabase** for email/password login and storage (one JSON document per user, row-level security); new users start with an empty planner and the Start-a-month flow; the owner's workbook data is imported into the owner's account only. Credentials go in gitignored `.env`; never committed, never printed.
-- [x] Decisions made, SOP `architecture/08_cloud_multi_user.md` written
-- [ ] User creates a Supabase project and supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, JWT secret and a `VERCEL_TOKEN` in `.env`; verify each with a read-only call
-- [ ] Run the SQL from SOP 08 (table + RLS policies)
-- [x] `tools/store.py` (FileStore, SupabaseStore); `server.py` on the store; token check via Supabase `/auth/v1/user` (no JWT secret needed)
-- [x] `start_month` on an empty planner (SOP 05 + tests)
-- [x] `web/auth.js` login screen, bearer header, sign-out, Excel merge hidden in cloud mode
-- [x] Tests 1-4 of the SOP (two-user isolation over HTTP against a fake Supabase with row-level security), `vercel.json`, `api/index.py`
-- [ ] Preview deploy, two-account isolation test over HTTP, click tests
-- [x] `tools/import_user_data.py` written and tested; [ ] run it, import the owner's data, promote to production
-- [ ] Add deploy steps to `EXECUTION_STEPS.md` and a Maintenance Log entry in `gemini.md`
+### 5b. Cloud: Vercel + multi-user Google sign-in (BUILT, not deployed; SOP 08)
+Decisions (2026-12-18): deploy to **Vercel**; **Sign in with Google**; storage in **Upstash Redis** added through Vercel (one compressed JSON document per user). Supabase was dropped: its accounts are shared by every app in a project and the user does not want planner sign-ups to join their other apps. Secrets live in gitignored `.env` and Vercel env; never committed, never printed.
+- [x] Decisions made, SOP `architecture/08_cloud_multi_user.md`
+- [x] `tools/store.py` (FileStore, UpstashStore with atomic create and compare-and-set save), `tools/session.py` (Google ID-token check, signed session tokens), `server.py` cloud mode, `web/auth.js`, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py`
+- [x] Tests against fakes of Google and Upstash: tokens, Google checks, two-user isolation, conflicts, outages, import; browser run with a stubbed Google button
+- [ ] User supplies: Google OAuth client id (type Web, with the Vercel URL as an authorised JavaScript origin), Upstash database (via the Vercel Marketplace), `VERCEL_TOKEN`, a random `SESSION_SECRET`, and whether sign-up is open or invite-only (`ALLOWED_EMAILS`)
+- [ ] Deploy a preview; two-account check with two real Google accounts (real Google sign-in can only be tested here)
+- [ ] Owner signs in once, then `python3 tools/import_user_data.py <email>`; promote to production
+- [ ] Add the deploy commands to `EXECUTION_STEPS.md`
 
 ## Phase 6: Iteration after launch (2026-12-17 and 2026-12-18)
 - [x] Flow & Gamification: command bar, energy, side quests, PWA (SOP 03)

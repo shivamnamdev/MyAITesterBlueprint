@@ -2,19 +2,18 @@
 """Where a planner document is loaded from and saved to. SOP: architecture/08_cloud_multi_user.md
 
 FileStore     local single-user app: data/planner_data.json (unchanged behaviour).
-SupabaseStore cloud multi-user: one row per user in `habit_planner_docs`, read and written with
-              the *user's own* access token so Supabase row-level security isolates users.
+UpstashStore  cloud multi-user: one Redis hash per user; the key is built from the verified user id only.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
+import base64
 import json
-import time
+import os
 import urllib.error
-import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
 from typing import Any, Callable
 
@@ -86,79 +85,80 @@ def urllib_http(method: str, url: str, headers: dict[str, str], body: bytes | No
         raise StoreError(f"Can't reach the database: {e}") from e
 
 
-_TOKEN_CACHE: dict[str, tuple[float, str]] = {}
-_TOKEN_TTL = 30.0
+KEY_PREFIX = "habit-planner:v1:"
+EMAIL_PREFIX = "habit-planner:email:"
+
+# Atomic create-if-missing and compare-and-set save. Return 1 on success, 0 on conflict.
+CREATE_LUA = "if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end redis.call('HSET', KEYS[1], 'v', ARGV[1], 'd', ARGV[2]) return 1"
+SAVE_LUA = "if redis.call('HGET', KEYS[1], 'v') ~= ARGV[1] then return 0 end redis.call('HSET', KEYS[1], 'v', ARGV[2], 'd', ARGV[3]) return 1"
 
 
-def verify_token(base_url: str, anon_key: str, token: str, http: Http = urllib_http) -> str:
-    """Ask Supabase who this token belongs to; return the user id. Raises AuthError."""
-    if not token:
-        raise AuthError("Sign in required")
-    key = hashlib.sha256(token.encode()).hexdigest()
-    hit = _TOKEN_CACHE.get(key)
-    if hit and hit[0] > time.monotonic():
-        return hit[1]
-    status, body = http("GET", f"{base_url}/auth/v1/user", {"apikey": anon_key, "Authorization": f"Bearer {token}"}, None)
-    if status in (401, 403):
-        raise AuthError("Session expired, sign in again")
+def upstash_config() -> tuple[str, str]:
+    url = (os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL") or "").rstrip("/")
+    token = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN") or ""
+    if not url or not token:
+        raise StoreError("Cloud mode needs UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN")
+    return url, token
+
+
+def redis_cmd(url: str, token: str, command: list, http: Http = urllib_http) -> Any:
+    status, body = http("POST", url, {"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                        json.dumps(command).encode())
     if status != 200:
-        raise StoreError(f"Auth service error ({status})")
-    uid = json.loads(body).get("id")
-    if not uid:
-        raise AuthError("Sign in required")
-    _TOKEN_CACHE[key] = (time.monotonic() + _TOKEN_TTL, uid)
-    return uid
+        raise StoreError(f"Database error ({status})")
+    reply = json.loads(body)
+    if reply.get("error"):
+        raise StoreError("Database error")
+    return reply.get("result")
 
 
-class SupabaseStore:
-    TABLE = "habit_planner_docs"
+def pack(doc: dict[str, Any]) -> str:
+    return base64.b64encode(zlib.compress(json.dumps(doc, ensure_ascii=False).encode("utf-8"), 6)).decode("ascii")
 
-    def __init__(self, base_url: str, anon_key: str, token: str, user_id: str, http: Http = urllib_http):
-        self.base, self.anon, self.token, self.user_id, self.http = base_url.rstrip("/"), anon_key, token, user_id, http
+
+def unpack(blob: str) -> dict[str, Any]:
+    return json.loads(zlib.decompress(base64.b64decode(blob)).decode("utf-8"))
+
+
+class UpstashStore:
+    def __init__(self, user_id: str, url: str | None = None, token: str | None = None, http: Http = urllib_http):
+        if not user_id or ":" in user_id or " " in user_id:
+            raise ValueError("bad user id")
+        self.user_id = user_id
+        self.url, self.token = (url, token) if url and token else upstash_config()
+        self.http = http
+        self.key = f"{KEY_PREFIX}{user_id}"
         self.version: int | None = None
 
-    def _call(self, method: str, query: str, body: Any = None, prefer: str | None = None) -> tuple[int, Any]:
-        headers = {"apikey": self.anon, "Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
-        if prefer:
-            headers["Prefer"] = prefer
-        raw = json.dumps(body, ensure_ascii=False).encode() if body is not None else None
-        status, resp = self.http(method, f"{self.base}/rest/v1/{self.TABLE}{query}", headers, raw)
-        if status == 401:
-            raise AuthError("Session expired, sign in again")
-        if status == 403:  # row-level security refused the write: never retry, never treat as a login problem
-            raise StoreError("Not allowed")
-        if status >= 500 or status == 0:
-            raise StoreError(f"Database error ({status})")
-        return status, (json.loads(resp) if resp else None)
+    def _cmd(self, command: list) -> Any:
+        return redis_cmd(self.url, self.token, command, self.http)
 
     def load(self) -> dict[str, Any]:
-        uid = urllib.parse.quote(self.user_id, safe="")
-        status, rows = self._call("GET", f"?user_id=eq.{uid}&select=data,version")
-        if status != 200:
-            raise StoreError(f"Could not load planner ({status})")
-        if rows:
-            self.version = rows[0]["version"]
-            return command_parser.ensure_flow_fields(rows[0]["data"])
+        v, d = self._cmd(["HMGET", self.key, "v", "d"])
+        if v is not None and d is not None:
+            self.version = int(v)
+            return command_parser.ensure_flow_fields(unpack(d))
         doc = new_user_doc()
-        status, created = self._call("POST", "", {"user_id": self.user_id, "data": doc, "version": 1},
-                                     prefer="return=representation")
-        if status == 409:  # a parallel first request created it; read that one
-            return self.load()
-        if status not in (200, 201) or not created:
-            raise StoreError(f"Could not create planner ({status})")
-        self.version = created[0]["version"]
+        if self._cmd(["EVAL", CREATE_LUA, 1, self.key, "1", pack(doc)]) != 1:
+            return self.load()  # a parallel first request created it; read that one
+        self.version = 1
         return doc
 
     def save(self, data: dict[str, Any]) -> None:
         if self.version is None:
             raise StoreError("save before load")
         data.setdefault("meta", {})["last_updated_at"] = _now()
-        uid = urllib.parse.quote(self.user_id, safe="")
-        status, rows = self._call(
-            "PATCH", f"?user_id=eq.{uid}&version=eq.{self.version}",
-            {"data": data, "version": self.version + 1, "updated_at": _now()}, prefer="return=representation")
-        if status not in (200, 204):
-            raise StoreError(f"Could not save planner ({status})")
-        if not rows:
+        ok = self._cmd(["EVAL", SAVE_LUA, 1, self.key, str(self.version), str(self.version + 1), pack(data)])
+        if ok != 1:
             raise StoreConflict("Your planner changed in another tab. Reload and try again.")
         self.version += 1
+
+
+def remember_email(email: str, user_id: str, http: Http = urllib_http) -> None:
+    url, token = upstash_config()
+    redis_cmd(url, token, ["SET", f"{EMAIL_PREFIX}{email.lower()}", user_id], http)
+
+
+def user_id_for_email(email: str, http: Http = urllib_http) -> str | None:
+    url, token = upstash_config()
+    return redis_cmd(url, token, ["GET", f"{EMAIL_PREFIX}{email.lower()}"], http)

@@ -60,7 +60,8 @@
 - Month and Week tabs now open on today's month: `MonthLogic.defaultMonthId` (node-tested) applied once in `init()`. Checked in Chrome: Dec 2026 pill active on both tabs.
 
 ## Cloud multi-user build (2026-12-18, branch feat/habit-planner-cloud)
-- Built without credentials: `tools/store.py`, `tools/env_loader.py`, cloud mode in `server.py` (login on every data endpoint, 401/409/503 handling, `/api/config`, Excel sync 404), `web/auth.js` + sign-out button, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py`.
-- Tests: `tests/fake_supabase.py` (auth lookup + row-level security), `test_cloud.py` (19), `test_cloud_deploy.py` (8), 2 empty-planner month tests. 97 tests pass with ResourceWarnings as errors; local mode unchanged.
-- Chrome run against the fake: login screen hides the planner, wrong login message, sign-up, empty planner, Start month, add habit, sign-out, second user sees nothing of the first, first user's data persists, tampered token returns to login. It caught a real bug: Start month refused on an empty planner (fixed in `new_month.js`).
-- Not yet verified against the real Supabase: the actual RLS policies, email confirmation, token refresh. Next: user supplies Supabase + Vercel credentials.
+- Built without credentials. Auth switched from Supabase to Google sign-in plus Upstash Redis storage (user's decision; Supabase accounts are shared across a project's apps).
+- Code: `tools/store.py`, `tools/session.py`, `tools/env_loader.py`, cloud mode in `server.py` (`/api/auth/google`, `/api/config`, 401/409/503, Excel sync 404), `web/auth.js` + sign-out button, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py <email>`.
+- Tests: `tests/fake_cloud.py` (fake Google token check and Upstash), `test_session.py`, `test_cloud.py`, `test_cloud_deploy.py`, empty-planner month tests. Local mode unchanged. Browser run with a stubbed Google button: login screen hides the planner, sign-in, empty planner, Start month, add habit, sign-out, a second user sees nothing of the first, first user's data persists, tampered and expired sessions return to login.
+- Bugs the tests caught: Start month refused on an empty planner (`new_month.js`); a non-string token raised a TypeError instead of a 401 (`session.py`).
+- Not yet verified against the real services: real Google sign-in, real Upstash Lua scripts, Vercel's Python runtime. Next: user supplies the credentials listed in `task_plan.md` Phase 5b.

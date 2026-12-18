@@ -335,8 +335,8 @@ chmod +x start.sh
 python3 tools/server.py
 ```
 * **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
-* **Tests**: from the project folder, `python3 -m unittest` (97 tests, ~31 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
-* **Cloud app (multi-user, Vercel + Supabase; SOP 08)**: `PLANNER_MODE=cloud` with `SUPABASE_URL` and `SUPABASE_ANON_KEY` (in `.env` or the environment) turns the same server into the login-protected multi-user app; without it everything above is unchanged. Deploying needs a Supabase project (run the SQL in `architecture/08_cloud_multi_user.md`) and a `VERCEL_TOKEN`; the deploy commands are added here when the first deploy is done. One-off import of your own data into your own account: `python3 tools/import_user_data.py` (needs `PLANNER_IMPORT_EMAIL` and `PLANNER_IMPORT_PASSWORD` in `.env`; refuses if the account already has data).
+* **Tests**: from the project folder, `python3 -m unittest` (116 tests, ~38 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
+* **Cloud app (multi-user, Vercel + Google sign-in + Upstash Redis; SOP 08)**: `PLANNER_MODE=cloud` with `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (32+ random characters) and `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (in `.env` or the environment) turns the same server into the login-protected multi-user app; without it everything above is unchanged. Optional `ALLOWED_EMAILS` makes it invite-only. The deploy commands are added here after the first deploy. One-off import of your own data after you have signed in once on the site: `python3 tools/import_user_data.py you@gmail.com` (refuses if that planner already has data).
 * **New month**: use **Start <month>** on the Today banner or in the Week/Month month bar to create a month that is not in the Excel file.
 
 ---

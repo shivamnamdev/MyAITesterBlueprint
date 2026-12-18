@@ -1,19 +1,20 @@
 """Deployment glue (SOP 08): Vercel entry point, config files, and the one-off data import."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from unittest import mock
 
 from tests import helpers  # noqa: F401
 from tests.helpers import PROJECT, make_data
 import import_user_data as imp
 import store as storemod
-from tests.fake_supabase import ANON_KEY, FakeSupabase
+from tests.fake_cloud import FakeCloud
 
 
 class VercelFilesTests(unittest.TestCase):
@@ -42,52 +43,57 @@ class VercelFilesTests(unittest.TestCase):
 
 class ImportTests(unittest.TestCase):
     def setUp(self):
-        self.sb = FakeSupabase()
-        self.uid, _ = self.sb.add_user()
-        self.sb.passwords["me@example.test"] = (self.uid, "correct horse")
+        self.cloud = FakeCloud()
+        p = mock.patch.dict(os.environ, self.cloud.env())
+        p.start()
+        self.addCleanup(p.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.file = Path(self.tmp.name) / "planner_data.json"
         self.file.write_text(json.dumps(make_data()), encoding="utf-8")
+        storemod.remember_email("me@x.test", "g-me")
+        storemod.UpstashStore("g-me").load()          # "signed in once": empty planner exists
+        storemod.remember_email("other@x.test", "g-other")
+        storemod.UpstashStore("g-other").load()
 
     def tearDown(self):
-        self.sb.stop()
+        self.cloud.stop()
         self.tmp.cleanup()
 
-    def store(self):
-        token, uid = imp.sign_in(self.sb.url, ANON_KEY, "me@example.test", "correct horse")
-        return storemod.SupabaseStore(self.sb.url, ANON_KEY, token, uid)
+    def doc(self, uid):
+        return storemod.unpack(self.cloud.hashes[storemod.KEY_PREFIX + uid]["d"])
 
-    def test_wrong_password_is_refused(self):
-        with self.assertRaises(storemod.AuthError):
-            imp.sign_in(self.sb.url, ANON_KEY, "me@example.test", "nope")
-
-    def test_import_lands_in_the_signed_in_users_row_only(self):
-        other_id, _ = self.sb.add_user()
-        counts = imp.import_data(self.store(), self.file)
+    def test_import_lands_in_that_users_planner_only(self):
+        counts = imp.import_data("Me@X.test", self.file)
         self.assertEqual(counts["months"], 2)
-        self.assertEqual(len(self.sb.rows[self.uid]["data"]["months"]), 2)
-        self.assertNotIn(other_id, self.sb.rows)
+        self.assertEqual(len(self.doc("g-me")["months"]), 2)
+        self.assertEqual(self.doc("g-other")["months"], [])
 
-    def test_import_refuses_an_account_that_already_has_data(self):
-        imp.import_data(self.store(), self.file)
-        before = json.dumps(self.sb.rows[self.uid]["data"], sort_keys=True)
+    def test_unknown_email_is_refused(self):
         with self.assertRaises(SystemExit):
-            imp.import_data(self.store(), self.file)
-        self.assertEqual(json.dumps(self.sb.rows[self.uid]["data"], sort_keys=True), before)
+            imp.import_data("nobody@x.test", self.file)
+
+    def test_import_refuses_a_planner_that_already_has_data(self):
+        imp.import_data("me@x.test", self.file)
+        before = self.cloud.hashes[storemod.KEY_PREFIX + "g-me"]["d"]
+        with self.assertRaises(SystemExit):
+            imp.import_data("me@x.test", self.file)
+        self.assertEqual(self.cloud.hashes[storemod.KEY_PREFIX + "g-me"]["d"], before)
 
     def test_import_refuses_an_empty_file(self):
         self.file.write_text(json.dumps({"months": []}))
         with self.assertRaises(SystemExit):
-            imp.import_data(self.store(), self.file)
-        self.assertEqual(self.sb.rows[self.uid]["data"]["months"], [])
+            imp.import_data("me@x.test", self.file)
+        self.assertEqual(self.doc("g-me")["months"], [])
 
-    def test_script_reports_missing_env_without_printing_values(self):
+    def test_script_needs_an_email_and_reports_missing_storage_settings(self):
         copy = Path(self.tmp.name) / "tools"  # a copy, so the real project .env is not read
         shutil.copytree(PROJECT / "tools", copy, ignore=shutil.ignore_patterns("__pycache__"))
-        r = subprocess.run([sys.executable, "-I", str(copy / "import_user_data.py")], cwd=self.tmp.name,
-                           capture_output=True, text=True, env={"PATH": "/usr/bin"})
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(copy / "import_user_data.py"), *a], cwd=self.tmp.name,
+                                        capture_output=True, text=True, env={"PATH": "/usr/bin"})
+        self.assertIn("Usage", run().stderr)
+        r = run("me@x.test")
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("Missing in .env", r.stderr + r.stdout)
+        self.assertIn("storage settings", r.stderr)
 
 
 if __name__ == "__main__":
