@@ -113,7 +113,7 @@
   "side_quests": [
     {
       "id": "q-1",
-      "title": "12-Min Mobility / Kettlebell Blitz",
+      "title": "10-Minute Walk",
       "xp": 25,
       "kind": "daily",
       "completed_dates": []

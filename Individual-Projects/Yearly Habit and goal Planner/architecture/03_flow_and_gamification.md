@@ -15,6 +15,7 @@
 - `POST /api/task/rollover` (`{ "month_id": "...", "target_date": "YYYY-MM-DD" }`) moves all incomplete tasks from earlier dates in that month to `target_date` without losing history of completed tasks.
 
 ## 3. Side Quests & 7-Day Sprints
+- **Defaults are generic** (a walk, a focus block, a tidy-up, two 7-day sprints) so a new user does not inherit anyone's personal goals. They are seeded only when `side_quests` is missing; an existing list, even an empty one, is never replaced.
 - Stored in `data.side_quests`: each quest has `id`, `title`, `xp`, `kind` (`"daily"` | `"sprint7"`), `completed_dates` (`["YYYY-MM-DD", ...]`).
 - `POST /api/quest/toggle` toggles `today` in `completed_dates`.
 - `POST /api/quest/add` creates a new custom quest. `POST /api/quest/delete` removes one; an empty list stays empty (defaults are seeded only when `side_quests` is missing).

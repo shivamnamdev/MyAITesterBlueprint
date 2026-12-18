@@ -9,11 +9,11 @@ from typing import Any
 
 
 DEFAULT_SIDE_QUESTS = [
-    {"id": "q-mobility", "title": "12-Min Mobility / Kettlebell Blitz", "xp": 25, "kind": "daily", "completed_dates": []},
-    {"id": "q-deepwork", "title": "30-Min Zero-Distraction Deep Work", "xp": 40, "kind": "daily", "completed_dates": []},
-    {"id": "q-outreach", "title": "5 High-Value Job / Network Touches", "xp": 35, "kind": "daily", "completed_dates": []},
-    {"id": "q-sprint-wake", "title": "7-Day Early Wake-Up Sprint (6:30–7:30 AM)", "xp": 150, "kind": "sprint7", "completed_dates": []},
-    {"id": "q-sprint-code", "title": "7-Day AI & Automation Coding Sprint", "xp": 150, "kind": "sprint7", "completed_dates": []},
+    {"id": "q-walk", "title": "10-Minute Walk", "xp": 25, "kind": "daily", "completed_dates": []},
+    {"id": "q-focus", "title": "30-Min Focused Work Block", "xp": 40, "kind": "daily", "completed_dates": []},
+    {"id": "q-tidy", "title": "Tidy One Small Space", "xp": 20, "kind": "daily", "completed_dates": []},
+    {"id": "q-sprint-sleep", "title": "7-Day Early Bedtime Sprint", "xp": 150, "kind": "sprint7", "completed_dates": []},
+    {"id": "q-sprint-learn", "title": "7-Day Learn Something New Sprint", "xp": 150, "kind": "sprint7", "completed_dates": []},
 ]
 
 

@@ -76,3 +76,8 @@
 - Report: on the deployed portal there was no way to add weekly or monthly data. A new cloud user had no month, so Week and Month rendered blank tiles and the add boxes never appeared.
 - Fix (SOP 05 and 07 first): Start-month card on empty Week/Month, `+ Add month` for any month, `+` per calendar day, empty-state Add Habit, input validation on `/api/task/add` and `/api/weekly_task/add`. `start_month` no longer fails when nothing earlier exists.
 - Checked with real clicks as a new cloud user: start month, monthly task, daily task from a calendar tile, habit, weekly tasks in WEEK 2 and OTHERS, back-fill 2026-06, existing and out-of-range months.
+
+## Tutorial video (2026-12-18)
+- SOP 09 written first. `tools/tutorial/` holds a fictional sample planner, a fake Google + Upstash backend, and `make_tutorial.mjs`, which drives the real app in headless Chrome and renders 23 narrated scenes (about 4.5 min, 1080p) to `.tmp/tutorial/habit-planner-tutorial.mp4` plus `captions.vtt`. No real data is used.
+- Found while preparing it: the Today greeting was hard-coded to the owner's name and the default side quests were the owner's personal ones. The greeting now uses the Google first name; the defaults are generic. Tests added (124 pass).
+- Needs a production deploy for the live site to pick those fixes up.

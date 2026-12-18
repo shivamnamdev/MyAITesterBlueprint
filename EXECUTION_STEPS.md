@@ -341,6 +341,17 @@ python3 tools/server.py
 
 ---
 
+
+### Tutorial video (Yearly Habit & Goal Planner, `tools/tutorial/`)
+**Overview:** Regenerates the narrated walkthrough video from the real app using only fictional sample data (SOP `architecture/09_tutorial_video.md`).
+**Prerequisites:** Python 3, Node 22+, Google Chrome, `ffmpeg`/`ffprobe`, macOS `say` voice (Samantha).
+**Execution Steps:**
+```bash
+cd "Individual-Projects/Yearly Habit and goal Planner"
+node tools/tutorial/make_tutorial.mjs        # ports 18990/18991 must be free
+```
+**Output:** `.tmp/tutorial/habit-planner-tutorial.mp4` and `captions.vtt` (gitignored).
+
 ## ⚙️ Maintainer Instructions for AI & Contributors
 
 > [!IMPORTANT]

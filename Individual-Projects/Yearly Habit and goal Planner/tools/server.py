@@ -246,9 +246,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": str(err)})
             return
         uid = sessionmod.user_id_from_google_sub(who["sub"])
-        token, exp = sessionmod.issue_token(uid, who["email"])
+        token, exp = sessionmod.issue_token(uid, who["email"], name=who["name"])
         storemod.remember_email(who["email"], uid)
-        self._send_json(200, {"token": token, "email": who["email"], "expires_at": exp})
+        self._send_json(200, {"token": token, "email": who["email"], "name": who["name"], "expires_at": exp})
 
     def _handle_post(self) -> None:
         parsed = urlparse(self.path)

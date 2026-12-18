@@ -78,6 +78,11 @@ class SignInTests(CloudCase):
         self.assertEqual((claims["sub"], claims["email"]), (uid, "alice@x.test"))
         self.assertEqual(self.cloud.strings[storemod.EMAIL_PREFIX + "alice@x.test"], uid)
 
+    def test_sign_in_returns_the_first_name_for_the_greeting(self):
+        self.cloud.add_google_user("cred-p", "sub-p", "p@x.test", given_name="Priya")
+        code, resp = self.call("POST", "/api/auth/google", {"credential": "cred-p"})
+        self.assertEqual((code, resp["name"], ses.verify_token(resp["token"])["name"]), (200, "Priya", "Priya"))
+
     def test_bad_google_credentials_get_no_session(self):
         self.cloud.add_google_user("other-app", "1", "a@x.test", aud="another-app")
         for cred in ("unknown", "other-app", "", None):

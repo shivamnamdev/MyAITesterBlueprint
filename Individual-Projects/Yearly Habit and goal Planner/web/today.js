@@ -137,7 +137,7 @@
         </div>
         ${ring(score, 132, score, "today", "%")}
       </div>
-      <div class="t-greet">${greet}, Shivam.</div>
+      <div class="t-greet">${greet}${window.Auth?.name ? `, ${escapeHtml(window.Auth.name)}` : ""}.</div>
       <div class="t-next">${next}</div>
       <div class="t-hero-meta"><span>${daysLeft} day${daysLeft === 1 ? "" : "s"} to ${y + 1}</span><span>${now.toLocaleString("en-US", { month: "long", year: "numeric" })}</span></div>
       <div class="t-bar"><i style="width:${pct(yearLen - daysLeft, yearLen)}%"></i></div>`;
