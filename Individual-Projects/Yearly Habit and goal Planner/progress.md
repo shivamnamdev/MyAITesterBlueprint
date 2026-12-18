@@ -65,3 +65,9 @@
 - Tests: `tests/fake_cloud.py` (fake Google token check and Upstash), `test_session.py`, `test_cloud.py`, `test_cloud_deploy.py`, empty-planner month tests. Local mode unchanged. Browser run with a stubbed Google button: login screen hides the planner, sign-in, empty planner, Start month, add habit, sign-out, a second user sees nothing of the first, first user's data persists, tampered and expired sessions return to login.
 - Bugs the tests caught: Start month refused on an empty planner (`new_month.js`); a non-string token raised a TypeError instead of a 401 (`session.py`).
 - Not yet verified against the real services: real Google sign-in, real Upstash Lua scripts, Vercel's Python runtime. Next: user supplies the credentials listed in `task_plan.md` Phase 5b.
+
+## First deploy (2026-12-18)
+- Vercel project `habit-planner` created; env vars (`GOOGLE_CLIENT_ID`, `SESSION_SECRET`, `UPSTASH_REDIS_REST_URL/TOKEN`) set for production and preview, secrets stored as sensitive. Live at https://habit-planner-amber.vercel.app.
+- Upstash checked for real: round trip, Unicode, stale-save rejection. Live API checked with minted sessions for two throwaway users (deleted afterwards): isolation holds, tampered tokens 401, `/data/*` and `/tools/*` are 404.
+- Vercel's CLI connected the GitHub repo to the project; disconnecting needs the user's approval (pushes to the repo would otherwise trigger builds of the repo root).
+- Pending: Google authorised origin, real Google sign-in test, data import, sign-up policy.

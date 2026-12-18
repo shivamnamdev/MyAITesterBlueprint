@@ -37,8 +37,9 @@ Decisions (2026-12-18): deploy to **Vercel**; **Sign in with Google**; storage i
 - [x] Decisions made, SOP `architecture/08_cloud_multi_user.md`
 - [x] `tools/store.py` (FileStore, UpstashStore with atomic create and compare-and-set save), `tools/session.py` (Google ID-token check, signed session tokens), `server.py` cloud mode, `web/auth.js`, empty-planner Start month, `api/index.py`, `vercel.json`, `.vercelignore`, `tools/import_user_data.py`
 - [x] Tests against fakes of Google and Upstash: tokens, Google checks, two-user isolation, conflicts, outages, import; browser run with a stubbed Google button
-- [ ] User supplies: Google OAuth client id (type Web, with the Vercel URL as an authorised JavaScript origin), Upstash database (via the Vercel Marketplace), `VERCEL_TOKEN`, a random `SESSION_SECRET`, and whether sign-up is open or invite-only (`ALLOWED_EMAILS`)
-- [ ] Deploy a preview; two-account check with two real Google accounts (real Google sign-in can only be tested here)
+- [x] Credentials supplied (Google client id, Upstash, `VERCEL_TOKEN`); `SESSION_SECRET` generated. [ ] Sign-up policy still open (default: anyone with a Google account)
+- [x] Deployed 2026-12-18 to https://habit-planner-amber.vercel.app (Vercel project `habit-planner`, first deploy went to production). Live checks with minted sessions: 401 for bad tokens, empty planner from real Upstash, two-user isolation, Excel sync 404, data files not served
+- [ ] Add the site URL to the Google OAuth client's authorised JavaScript origins; test real Google sign-in with two accounts
 - [ ] Owner signs in once, then `python3 tools/import_user_data.py <email>`; promote to production
 - [ ] Add the deploy commands to `EXECUTION_STEPS.md`
 
