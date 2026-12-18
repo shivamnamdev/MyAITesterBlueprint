@@ -44,7 +44,7 @@ browser --Bearer <session token>--> function api/index.py: verifies signature + 
 - `/api/health` and `/api/config` are public and hold no user data. Responses are `Cache-Control: no-store`. Same-origin only (no CORS headers).
 
 ## Importing the owner's data
-`tools/import_user_data.py` (one-off, local): the owner signs in once on the deployed site (creating their empty planner), then runs `python3 tools/import_user_data.py you@gmail.com`. It looks the user up by the email index, refuses if that planner already has months, and writes `data/planner_data.json` into it using the Upstash credentials from `.env`. The data file is never committed.
+`tools/import_user_data.py` (one-off, local): the owner signs in once on the deployed site (creating their empty planner), then runs `python3 tools/import_user_data.py you@gmail.com`. It looks the user up by the email index, refuses if that planner already has data (habits, tasks, goals or vitals; empty months do not count), and writes `data/planner_data.json` into it using the Upstash credentials from `.env`. The data file is never committed.
 
 ## Secrets and config
 | Name | Where | Notes |

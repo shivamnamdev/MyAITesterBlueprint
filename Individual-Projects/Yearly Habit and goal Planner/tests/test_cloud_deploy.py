@@ -79,6 +79,31 @@ class ImportTests(unittest.TestCase):
             imp.import_data("me@x.test", self.file)
         self.assertEqual(self.cloud.hashes[storemod.KEY_PREFIX + "g-me"]["d"], before)
 
+    def test_empty_months_do_not_block_the_import(self):
+        s = storemod.UpstashStore("g-me")
+        doc = s.load()
+        doc["months"] = [{"id": "2026-12", "habits": [], "tasks_by_date": {}, "weekly_tasks": {}, "monthly_tasks": []}]
+        s.save(doc)
+        self.assertEqual(imp.import_data("me@x.test", self.file)["months"], 2)
+
+    def test_any_user_content_blocks_the_import(self):
+        for edit in (lambda d: d["goals"].append({"id": "g"}),
+                     lambda d: d["vitals"]["days"].update({"2026-12-01": {"water": 1}}),
+                     lambda d: d["months"].append({"id": "2026-12", "habits": [{"id": "h"}], "tasks_by_date": {}, "monthly_tasks": []}),
+                     lambda d: d["months"].append({"id": "2026-12", "habits": [], "tasks_by_date": {"2026-12-01": [{"id": "t"}]}, "monthly_tasks": []}),
+                     lambda d: d["months"].append({"id": "2026-12", "habits": [], "tasks_by_date": {}, "weekly_tasks": {"OTHERS": [{"id": "w"}]}, "monthly_tasks": []}),
+                     lambda d: d["months"].append({"id": "2026-12", "habits": [], "tasks_by_date": {}, "monthly_tasks": [{"id": "m"}]})):
+            s = storemod.UpstashStore("g-me")
+            doc = s.load()
+            edit(doc)
+            s.save(doc)
+            with self.assertRaises(SystemExit):
+                imp.import_data("me@x.test", self.file)
+            doc = s.load()
+            doc.update({"goals": [], "months": []})
+            doc["vitals"] = {"days": {}}
+            s.save(doc)
+
     def test_import_refuses_an_empty_file(self):
         self.file.write_text(json.dumps({"months": []}))
         with self.assertRaises(SystemExit):
