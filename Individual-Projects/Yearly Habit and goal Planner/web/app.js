@@ -2,7 +2,7 @@
 const state = {
   data: null,
   activeView: "today",
-  selectedMonthId: "2026-01",
+  selectedMonthId: "2026-01", // replaced by today's month once data loads (init)
   weekSelect: "ALL",
   monthSub: "calendar",
 };
@@ -715,6 +715,7 @@ async function init() {
   }
 
   state.data = await api("/api/data");
+  state.selectedMonthId = MonthLogic.defaultMonthId((state.data.months || []).map((m) => m.id), todayIso()) || state.selectedMonthId;
   renderAll();
 }
 

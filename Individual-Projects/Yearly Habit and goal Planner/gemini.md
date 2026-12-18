@@ -134,5 +134,6 @@
 - `2026-12-17`: Rebuilt Today view (`web/today.js`, `web/today.css`, SOP 04); documented `vitals` schema incl. new `vitals.book`. Today view and command bar are pinned to the local current month.
 - `2026-12-18`: Month view redesigned (SOP 07): new tile order, Monday-first calendar, sliding Calendar / Habit Matrix tabs, weekday letters in the matrix. No schema change.
 - `2026-12-18`: Daily-task dates are now taken from header position (Sept sheet has text dates, Nov/Dec sheets still hold Oct serials), and Excel merge moves out-of-month rows to the right month (SOP 01). No schema change.
+- `2026-12-18`: Month and Week tabs open on today's month (else latest earlier month) instead of Jan 2026 (SOP 07).
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.

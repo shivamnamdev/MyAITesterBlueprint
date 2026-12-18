@@ -2,6 +2,9 @@
 
 Code: `web/month_view.js` (rendering), `web/month_logic.js` (pure calendar/weekday maths, unit-tested). Month ids are `YYYY-MM`; dates are local `YYYY-MM-DD`.
 
+## Which month opens
+Month and Week tabs open on **today's month** (local date). If the data has no such month, they open on the latest month before today, else the earliest month. This is chosen once, when the data first loads; after that the month pills decide. Today's view is unaffected (it is always pinned to today's month, SOP 04).
+
 ## Layout, top to bottom
 1. **Month pills** (plus "Start <month>" when offered, SOP 05).
 2. **Row 1 (three tiles):** `DAILY SUMMARY` · `DAILY HABIT CONSISTENCY WAVE` · `DAILY TASKS`.

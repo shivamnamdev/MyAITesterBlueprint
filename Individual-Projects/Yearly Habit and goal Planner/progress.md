@@ -55,3 +55,6 @@
 ## Sept / Nov / Dec daily tasks missing (2026-12-18)
 - Cause: Sept date headers are text (`1 -Sept`), skipped by the numeric-serial check; Nov and Dec headers still hold October serials, so their tasks were filed under `2026-10-DD` and never showed in those months.
 - Fix: SOP 01 updated first; `parse_workbook.py` reads dates by header position (`is_day_header`); `server.repair_misdated_tasks` runs inside `merge_from_excel`. New `tests/test_parse_workbook_dates.py` (9 tests). Dry run on a copy of the live data: Sept 74, Nov 81, Dec 26 tasks, none outside their month. Live data not touched; run Excel merge to apply.
+
+## Default month (2026-12-18)
+- Month and Week tabs now open on today's month: `MonthLogic.defaultMonthId` (node-tested) applied once in `init()`. Checked in Chrome: Dec 2026 pill active on both tabs.
