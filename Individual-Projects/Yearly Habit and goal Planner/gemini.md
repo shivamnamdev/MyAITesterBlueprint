@@ -94,6 +94,7 @@
     "word_of_year": "STEADY",
     "word_tagline": "Small things, done every day.",
     "life_wheel": { "Body": 6 },
+    "years": { "2026": { "word": "STEADY", "tagline": "Small things, done every day.", "life_wheel": { "Body": 6 } } },
     "days": {
       "2026-12-17": {
         "water": 5, "sleep": 7.5, "move": 20, "reading": 10,

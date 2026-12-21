@@ -81,3 +81,8 @@
 - SOP 09 written first. `tools/tutorial/` holds a fictional sample planner, a fake Google + Upstash backend, and `make_tutorial.mjs`, which drives the real app in headless Chrome and renders 23 narrated scenes (about 4.5 min, 1080p) to `.tmp/tutorial/habit-planner-tutorial.mp4` plus `captions.vtt`. No real data is used.
 - Found while preparing it: the Today greeting was hard-coded to the owner's name and the default side quests were the owner's personal ones. The greeting now uses the Google first name; the defaults are generic. Tests added (124 pass).
 - Needs a production deploy for the live site to pick those fixes up.
+
+## Year tab: every year, newest first (2026-12-21)
+- Question: what happens to 2026 once Jan 2027 is started? The tab showed one year only (`max month year <= today's year`), so 2026 detail would drop out of the tab when the calendar turned, and the word and life wheel were global, so 2027 edits would overwrite 2026.
+- Fix (SOP 10 first): tab renamed **Year**, one section per year with months, newest first. Word, tagline and life wheel are stored per year in `vitals.years`; old flat fields belong to the legacy year (most months) and are moved on the first per-year write. `tools/year_profiles.py` + `/api/vitals {year}`.
+- Checked in a scratch copy with Jan 2027 started: 2027 above 2026, edits to 2027 leave 2026 unchanged, Today shows the current year's word. Tests added.

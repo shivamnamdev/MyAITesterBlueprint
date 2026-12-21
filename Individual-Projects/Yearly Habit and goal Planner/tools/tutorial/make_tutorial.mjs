@@ -320,8 +320,8 @@ S("week", async () => {
 });
 
 S("year", async () => {
-  T.say("The year page zooms out. Choose a word for the year, rate the areas of your life on the life wheel, and see every day of the year as a heat map of how much you got done.");
-  await setCaption("14. The year", "Word of the year, life wheel, and a heat map of every day.");
+  T.say("The Year page zooms out. Every year you track gets its own section, newest first. Choose a word for each year, rate the areas of your life on the life wheel, and see every day of the year as a heat map of how much you got done.");
+  await setCaption("14. The year", "One section per year, newest first: word, life wheel, daily heat map.");
   await T.tab("year");
   await T.hold(2.5);
   await T.scroll(520, 2.5);

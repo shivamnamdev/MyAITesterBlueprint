@@ -217,65 +217,100 @@ window.addWeeklyTask = async (mid, wk, inputEl) => {
   renderAll();
 };
 
-/* ==================== RENDER 2026 / YEAR + LIFE WHEEL ==================== */
-function displayYear() {
-  const cur = new Date().getFullYear();
-  const years = (state.data.months || []).map((m) => m.year).filter((y) => y <= cur);
-  return years.length ? Math.max(...years) : cur;
+/* ==================== RENDER YEAR TAB: every year, newest first (SOP 10) ==================== */
+const DEFAULT_WHEEL = { Body: 6, Mind: 7, Work: 8, Money: 6, Family: 7, Love: 8, Fun: 4, Growth: 7 };
+const DEFAULT_WORD = "STEADY";
+const DEFAULT_TAGLINE = "Small things, done every day.";
+
+function plannerYears() {
+  const years = [...new Set((state.data.months || []).map((m) => m.year))].sort((a, b) => b - a);
+  return years.length ? years : [new Date().getFullYear()];
 }
 
-function renderYear() {
-  const year = displayYear();
-  $("#yearDaysYear").textContent = year;
+// The year that owns the old flat word/wheel fields: most months wins, a tie goes to the later year.
+function legacyYear() {
+  const counts = {};
+  for (const m of state.data.months || []) counts[m.year] = (counts[m.year] || 0) + 1;
+  const ys = Object.keys(counts).map(Number);
+  if (!ys.length) return new Date().getFullYear();
+  return ys.sort((a, b) => counts[b] - counts[a] || b - a)[0];
+}
+
+function yearProfile(year) {
   const vitals = state.data.vitals || {};
-  const word = vitals.word_of_year || "STEADY";
-  const tagline = vitals.word_tagline || "Small things, done every day.";
-  const lw = vitals.life_wheel || { Body: 6, Mind: 7, Work: 8, Money: 6, Family: 7, Love: 8, Fun: 4, Growth: 7 };
+  const own = (vitals.years || {})[String(year)];
+  if (own) return { word: own.word || DEFAULT_WORD, tagline: own.tagline ?? DEFAULT_TAGLINE, wheel: own.life_wheel || {} };
+  if (year === legacyYear() && (vitals.word_of_year || vitals.life_wheel)) {
+    return { word: vitals.word_of_year || DEFAULT_WORD, tagline: vitals.word_tagline ?? DEFAULT_TAGLINE, wheel: vitals.life_wheel || {} };
+  }
+  return { word: DEFAULT_WORD, tagline: DEFAULT_TAGLINE, wheel: {} };
+}
+window.yearProfile = yearProfile;
 
-  $("#wordYearCard").innerHTML = `
-    <div class="bento-head">
-      <span class="bento-label">◎ MY WORD FOR ${year}</span>
-      <button class="chip-mini" onclick="editWordOfYear()">✎ Edit</button>
-    </div>
-    <div class="word-display">${escapeHtml(word)}</div>
-    <div class="bento-sub">${escapeHtml(tagline)}</div>
-  `;
-
-  $("#wheelBarsGrid").innerHTML = LIFE_AREAS.map((area) => {
-    const val = lw[area] ?? 6;
-    const pips = Array.from({ length: 10 }, (_, i) =>
-      `<span class="seg-pip ${i < val ? "on" : ""}" onclick="setWheel('${area}', ${i + 1})"></span>`
-    ).join("");
-    return `
-      <div class="wheel-row">
-        <div class="wheel-row-head"><span>${area}</span><span>${val}</span></div>
-        <div class="seg-bar">${pips}</div>
-      </div>
-    `;
-  }).join("");
-
-  const avg = (LIFE_AREAS.reduce((s, a) => s + (lw[a] ?? 6), 0) / LIFE_AREAS.length).toFixed(1);
-  $("#wheelAvgLabel").textContent = `avg ${avg}`;
-  renderLifeWheelRadar(lw);
-
-  // Year in days
-  const yearMonths = (state.data.months || []).filter((m) => m.year === year);
+function yearStats(year) {
+  const ms = (state.data.months || []).filter((m) => m.year === year);
   const cells = [];
-  let activeDays = 0;
-  for (const m of yearMonths) {
+  let activeDays = 0, ticks = 0, slots = 0;
+  for (const m of ms) {
     for (let d = 0; d < m.days_in_month; d++) {
       const done = m.habits.reduce((acc, h) => acc + (h.days[d] || 0), 0);
       const r = m.habits.length ? done / m.habits.length : 0;
+      ticks += done; slots += m.habits.length;
       if (r > 0) activeDays++;
       const cls = r === 0 ? "" : r < 0.35 ? "l1" : r < 0.7 ? "l2" : "l3";
       cells.push(`<div class="yd-cell ${cls}" title="${m.label} Day ${d + 1}: ${Math.round(r * 100)}%"></div>`);
     }
   }
-  $("#yearDaysLabel").textContent = `${activeDays} active days`;
-  $("#yearDaysGrid").innerHTML = cells.join("");
+  return { months: ms.length, activeDays, pct: slots ? Math.round((ticks / slots) * 100) : 0, cells };
 }
 
-function renderLifeWheelRadar(lw) {
+function renderYear() {
+  $("#yearsStack").innerHTML = plannerYears().map((year) => {
+    const p = yearProfile(year);
+    const lw = { ...DEFAULT_WHEEL, ...p.wheel };
+    const st = yearStats(year);
+    const avg = (LIFE_AREAS.reduce((s, a) => s + (lw[a] ?? 6), 0) / LIFE_AREAS.length).toFixed(1);
+    const bars = LIFE_AREAS.map((area) => {
+      const val = lw[area] ?? 6;
+      const pips = Array.from({ length: 10 }, (_, i) =>
+        `<span class="seg-pip ${i < val ? "on" : ""}" onclick="setWheel(${year}, '${area}', ${i + 1})"></span>`).join("");
+      return `<div class="wheel-row"><div class="wheel-row-head"><span>${area}</span><span>${val}</span></div><div class="seg-bar">${pips}</div></div>`;
+    }).join("");
+    return `
+    <section class="year-section" data-year="${year}">
+      <div class="year-section-head">
+        <h2>${year}</h2>
+        <span>${st.months} ${st.months === 1 ? "month" : "months"} tracked · ${st.activeDays} active days · ${st.pct}% of habits done</span>
+      </div>
+      <div class="year-top-grid">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="bento bento-glow year-word-card">
+            <div class="bento-head">
+              <span class="bento-label">◎ MY WORD FOR ${year}</span>
+              <button class="chip-mini" onclick="editWordOfYear(${year})">✎ Edit</button>
+            </div>
+            <div class="word-display">${escapeHtml(p.word)}</div>
+            <div class="bento-sub">${escapeHtml(p.tagline)}</div>
+          </div>
+          <div class="bento">
+            <div class="bento-head"><span class="bento-label">✦ RATE EACH AREA, 1 TO 10</span><span class="bento-sub">Click segments to update</span></div>
+            <div class="wheel-bars-grid">${bars}</div>
+          </div>
+        </div>
+        <div class="bento">
+          <div class="bento-head"><span class="bento-label">◎ LIFE WHEEL</span><span class="bento-sub">avg ${avg}</span></div>
+          <div class="life-wheel-svg">${lifeWheelSvg(lw)}</div>
+        </div>
+      </div>
+      <div class="bento" style="margin-top:14px">
+        <div class="bento-head"><span class="bento-label">▦ ${year} IN DAYS</span><span class="bento-sub">${st.activeDays} active days</span></div>
+        <div class="year-days-grid">${st.cells.join("")}</div>
+      </div>
+    </section>`;
+  }).join("");
+}
+
+function lifeWheelSvg(lw) {
   const S = 280, cx = 140, cy = 140, R = 96;
   const n = LIFE_AREAS.length;
   const rings = [0.25, 0.5, 0.75, 1].map((scale) => {
@@ -310,7 +345,7 @@ function renderLifeWheelRadar(lw) {
     return `<circle cx="${cx + Math.cos(ang) * R * val}" cy="${cy + Math.sin(ang) * R * val}" r="3.5" fill="var(--accent)"/>`;
   }).join("");
 
-  $("#lifeWheelSvg").innerHTML = `
+  return `
     <svg viewBox="0 0 ${S} ${S}" style="width:100%;max-width:300px;display:block;margin:0 auto">
       ${rings}${axes}
       <polygon points="${polyPts}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
@@ -319,17 +354,17 @@ function renderLifeWheelRadar(lw) {
   `;
 }
 
-window.setWheel = (area, val) => saveVitals({ life_wheel: { [area]: val } });
+window.setWheel = (year, area, val) => saveVitals({ year, life_wheel: { [area]: val } });
 
-window.editWordOfYear = () => {
-  const vitals = state.data.vitals || {};
-  openModal(`Edit Word for ${displayYear()}`, `
-    <div class="form-group"><label>Word</label><input class="input" id="wordIn" value="${escapeHtml(vitals.word_of_year || "STEADY")}" /></div>
-    <div class="form-group"><label>Tagline</label><input class="input" id="tagIn" value="${escapeHtml(vitals.word_tagline || "Small things, done every day.")}" /></div>
+window.editWordOfYear = (year) => {
+  const p = yearProfile(year);
+  openModal(`Edit Word for ${year}`, `
+    <div class="form-group"><label>Word</label><input class="input" id="wordIn" value="${escapeHtml(p.word)}" /></div>
+    <div class="form-group"><label>Tagline</label><input class="input" id="tagIn" value="${escapeHtml(p.tagline)}" /></div>
     <button class="btn-sort" id="saveWordBtn">Save</button>
   `);
   $("#saveWordBtn").onclick = async () => {
-    await saveVitals({ word_of_year: $("#wordIn").value, word_tagline: $("#tagIn").value });
+    await saveVitals({ year, word_of_year: $("#wordIn").value, word_tagline: $("#tagIn").value });
     closeModal();
   };
 };
@@ -699,7 +734,6 @@ function switchView(v) {
 
 function renderAll() {
   if (!state.data) return;
-  $("#yearTab").textContent = `◎ ${displayYear()}`;
   if (state.activeView === "today") renderToday();
   if (state.activeView === "week") renderWeek();
   if (state.activeView === "year") renderYear();

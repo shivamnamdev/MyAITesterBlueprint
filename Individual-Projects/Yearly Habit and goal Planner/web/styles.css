@@ -456,6 +456,12 @@ body[data-theme="light"] .nav-tab.active {
 .yd-cell.l2 { background: rgba(255, 90, 31, 0.6); }
 .yd-cell.l3 { background: var(--accent); }
 
+.year-section { margin-bottom: 34px; }
+.year-section + .year-section { padding-top: 26px; border-top: 1px solid var(--border, rgba(255, 255, 255, 0.1)); }
+.year-section-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0 0 12px; }
+.year-section-head h2 { margin: 0; font-family: var(--font-display); font-size: 40px; font-weight: 900; letter-spacing: 1px; }
+.year-section-head span { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
 /* Week View */
 .week-cols {
   display: grid;

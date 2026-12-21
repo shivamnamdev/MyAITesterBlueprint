@@ -307,9 +307,9 @@
     // Year
     card("#todayYear", "compass", String(y), "", `
       <div class="t-word-label">My word for the year</div>
-      <div class="t-word">${esc((state.data.vitals || {}).word_of_year || "STEADY")}</div>
-      <div class="t-word-sub">${esc((state.data.vitals || {}).word_tagline || "Small things, done every day.")}</div>
-      <button class="t-btn" data-act="open-year">Open ${y} →</button>`);
+      <div class="t-word">${esc(yearProfile(y).word)}</div>
+      <div class="t-word-sub">${esc(yearProfile(y).tagline)}</div>
+      <button class="t-btn" data-act="open-year">Open Year →</button>`);
 
     // Side quests
     const quests = state.data.side_quests || [];
