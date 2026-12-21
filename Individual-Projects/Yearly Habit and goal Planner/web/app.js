@@ -258,7 +258,8 @@ function yearStats(year) {
       ticks += done; slots += m.habits.length;
       if (r > 0) activeDays++;
       const cls = r === 0 ? "" : r < 0.35 ? "l1" : r < 0.7 ? "l2" : "l3";
-      cells.push(`<div class="yd-cell ${cls}" title="${m.label} Day ${d + 1}: ${Math.round(r * 100)}%"></div>`);
+      const iso = `${m.year}-${String(m.month).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
+      cells.push(`<button type="button" class="yd-cell ${cls}" data-date="${iso}" title="${m.label} Day ${d + 1}: ${Math.round(r * 100)}% (click for the day)" aria-label="${iso}"></button>`);
     }
   }
   return { months: ms.length, activeDays, pct: slots ? Math.round((ticks / slots) * 100) : 0, cells };
@@ -309,6 +310,87 @@ function renderYear() {
     </section>`;
   }).join("");
 }
+
+/* ---------- Day popup from the Year heat map (SOP 11) ---------- */
+const MOOD_LEVELS = ["Low", "Okay", "Good", "Great"];
+function dayTitle(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MonthLogic.weekdayName(y, m, d)} ${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`;
+}
+
+function dayPopupHtml(iso, mode) {
+  const f = DayLogic.dayFacts(state.data, iso);
+  const cmp = DayLogic.compareYears(state.data, iso);
+  const e = escapeHtml;
+  const tile = (label, value, sub = "") => `<div class="day-tile"><span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const list = (items, empty) => items.length ? `<ul class="day-list">${items.join("")}</ul>` : `<div class="day-empty">${empty}</div>`;
+  const mark = (done) => `<span class="day-mark ${done ? "on" : ""}">${done ? "✓" : "·"}</span>`;
+  const na = (v, u) => (v === null ? "–" : `${v}${u}`);
+
+  let body;
+  if (!f.hasData && !f.habitsTotal) {
+    body = `<div class="day-empty">Nothing recorded for this day.</div>`;
+  } else if (mode === "summary") {
+    body = `<div class="day-tiles">
+      ${tile("Day score", f.score === null ? "–" : `${f.score}%`)}
+      ${tile("Habits", f.habitsTotal ? `${f.habitsDone}/${f.habitsTotal}` : "–")}
+      ${tile("Tasks", f.tasksTotal ? `${f.tasksDone}/${f.tasksTotal}` : "–")}
+      ${tile("Top 3", f.top3.length ? `${f.top3Done}/${f.top3.length}` : "–")}
+      ${tile("Water", na(f.water, ""), "glasses")}
+      ${tile("Sleep", na(f.sleep, ""), "hours")}
+      ${tile("Movement", na(f.move, ""), "min")}
+      ${tile("Reading", na(f.reading, ""), "pages")}
+      ${tile("Mood", e(f.mood || "–"))}
+      ${tile("Energy", e(f.energy || "–"))}
+      ${tile("Side quests", String(f.quests.length))}
+    </div>${f.oneLine ? `<div class="day-line">“${e(f.oneLine)}”</div>` : ""}`;
+  } else {
+    body = `
+      <h4>Habits</h4>${list(f.habits.map((h) => `<li>${mark(h.done)}<span class="${h.done ? "" : "dim"}">${e(h.name)}</span></li>`), "No habits tracked this month.")}
+      <h4>Tasks</h4>${list(f.tasks.map((t) => `<li>${mark(t.done)}<span class="${t.done ? "" : "dim"}">${e(t.title)}</span></li>`), "No tasks that day.")}
+      <h4>Top 3</h4>${list(f.top3.map((t) => `<li>${mark(t.done)}<span>${e(t.text)}</span></li>`), "No Top 3 set.")}
+      <h4>Body and mind</h4>
+      <div class="day-kv"><span>Water</span><b>${na(f.water, " glasses")}</b><span>Sleep</span><b>${na(f.sleep, " h")}</b><span>Movement</span><b>${na(f.move, " min")}</b><span>Reading</span><b>${na(f.reading, " pages")}</b><span>Mood</span><b>${e(f.mood || "–")}</b><span>Energy</span><b>${e(f.energy || "–")}</b></div>
+      <h4>Side quests</h4>${list(f.quests.map((q) => `<li>${mark(true)}<span>${e(q)}</span></li>`), "None completed.")}
+      <h4>One line</h4>${f.oneLine ? `<div class="day-line">“${e(f.oneLine)}”</div>` : `<div class="day-empty">No note.</div>`}`;
+  }
+
+  const [, mm, dd] = iso.split("-");
+  const cols = cmp.columns;
+  const compare = cols.length < 2
+    ? `<div class="day-empty">No other year has ${dd}/${mm} yet. Next year this will show how today compares.</div>`
+    : `<div class="day-compare-wrap"><table class="day-compare">
+        <thead><tr><th></th>${cols.map((c) => `<th class="${c.iso === iso ? "cur" : ""}"><button type="button" data-day-open="${c.iso}">${c.year}</button></th>`).join("")}</tr></thead>
+        <tbody>${cmp.rows.map((r) => `<tr><th>${r.label}</th>${r.cells.map((c, i) => `<td class="${cols[i].iso === iso ? "cur" : ""}">${e(c.text)}${c.trend ? `<i class="trend ${c.trend}" title="vs the year before">${c.trend === "up" ? "▲" : "▼"}</i>` : ""}</td>`).join("")}</tr>`).join("")}
+          <tr><th>One line</th>${cols.map((c) => `<td class="oneline ${c.iso === iso ? "cur" : ""}">${c.oneLine ? e(c.oneLine) : "–"}</td>`).join("")}</tr>
+        </tbody></table></div><div class="day-hint">▲ ▼ compare with the year before. Click a year to open that day.</div>`;
+
+  return `
+    <div class="day-toggle" role="tablist">
+      <button type="button" class="${mode === "summary" ? "on" : ""}" data-day-mode="summary">Summary</button>
+      <button type="button" class="${mode === "detail" ? "on" : ""}" data-day-mode="detail">Detail</button>
+    </div>
+    <div class="day-body">${body}</div>
+    <h4 class="day-h-compare">On ${dd}/${mm} in other years</h4>${compare}`;
+}
+
+function openDayDetail(iso, mode) {
+  const m = mode || state.dayPopupMode || "summary";
+  state.dayPopupMode = m;
+  openModal(dayTitle(iso), dayPopupHtml(iso, m));
+  $("#modalBackdrop").querySelector(".modal").classList.add("modal-wide");
+  $("#modalBody").dataset.day = iso;
+}
+window.openDayDetail = openDayDetail;
+
+document.addEventListener("click", (ev) => {
+  const cell = ev.target.closest(".yd-cell[data-date]");
+  if (cell) return openDayDetail(cell.dataset.date);
+  const mode = ev.target.closest("[data-day-mode]");
+  if (mode && $("#modalBody").dataset.day) return openDayDetail($("#modalBody").dataset.day, mode.dataset.dayMode);
+  const open = ev.target.closest("[data-day-open]");
+  if (open) return openDayDetail(open.dataset.dayOpen);
+});
 
 function lifeWheelSvg(lw) {
   const S = 280, cx = 140, cy = 140, R = 96;
@@ -635,7 +717,11 @@ function openModal(title, html) {
   $("#modalBody").innerHTML = html;
   $("#modalBackdrop").classList.add("open");
 }
-function closeModal() { $("#modalBackdrop").classList.remove("open"); }
+function closeModal() {
+  $("#modalBackdrop").classList.remove("open");
+  $("#modalBackdrop").querySelector(".modal").classList.remove("modal-wide");
+  delete $("#modalBody").dataset.day;
+}
 
 function showThemeModal() {
   const cur = localStorage.getItem("nap_theme") || "orange";
