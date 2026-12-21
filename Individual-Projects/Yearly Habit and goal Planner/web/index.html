@@ -19,7 +19,7 @@
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" data-view="today">☀ Today</button>
       <button class="nav-tab" data-view="week">▦ Week</button>
-      <button class="nav-tab" data-view="year" id="yearTab">◎ 2026</button>
+      <button class="nav-tab" data-view="year" id="yearTab">◎ Year</button>
       <button class="nav-tab" data-view="matrix">▤ Month</button>
       <button class="nav-tab" data-view="goals">⚑ Goals</button>
     </nav>
@@ -89,36 +89,9 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: 2026 / YEAR ==================== -->
+    <!-- ==================== VIEW 3: YEAR (SOP 10): one section per year, newest first ==================== -->
     <section id="view-year" class="view">
-      <div class="year-top-grid">
-        <div style="display:flex;flex-direction:column;gap:14px">
-          <div class="bento bento-glow" id="wordYearCard"></div>
-          <div class="bento">
-            <div class="bento-head">
-              <span class="bento-label">✦ RATE EACH AREA, 1 TO 10</span>
-              <span class="bento-sub">Click segments to update</span>
-            </div>
-            <div class="wheel-bars-grid" id="wheelBarsGrid"></div>
-          </div>
-        </div>
-
-        <div class="bento">
-          <div class="bento-head">
-            <span class="bento-label">◎ LIFE WHEEL</span>
-            <span class="bento-sub" id="wheelAvgLabel">avg 0.0</span>
-          </div>
-          <div id="lifeWheelSvg"></div>
-        </div>
-      </div>
-
-      <div class="bento" style="margin-top:14px">
-        <div class="bento-head">
-          <span class="bento-label">▦ <span id="yearDaysYear">2026</span> IN DAYS</span>
-          <span class="bento-sub" id="yearDaysLabel">0% logged</span>
-        </div>
-        <div class="year-days-grid" id="yearDaysGrid"></div>
-      </div>
+      <div id="yearsStack"></div>
     </section>
 
     <!-- ==================== VIEW 4: MONTH (SOP 07) ==================== -->

@@ -40,9 +40,9 @@ def _sign(secret: bytes, body: str) -> str:
     return _b64(hmac.new(secret, body.encode("ascii"), hashlib.sha256).digest())
 
 
-def issue_token(user_id: str, email: str, now: float | None = None, days: int = SESSION_DAYS) -> tuple[str, int]:
+def issue_token(user_id: str, email: str, now: float | None = None, days: int = SESSION_DAYS, name: str = "") -> tuple[str, int]:
     exp = int((now if now is not None else time.time()) + days * 86400)
-    body = _b64(json.dumps({"sub": user_id, "email": email, "exp": exp}, separators=(",", ":")).encode())
+    body = _b64(json.dumps({"sub": user_id, "email": email, "name": name, "exp": exp}, separators=(",", ":")).encode())
     return f"v1.{body}.{_sign(session_secret(), 'v1.' + body)}", exp
 
 
@@ -95,7 +95,8 @@ def verify_google_credential(credential: str, http: Http = urllib_http, now: flo
     allowed = [e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()]
     if allowed and email not in allowed:
         raise PermissionError("This planner is invite-only and your email is not on the list.")
-    return {"sub": str(info["sub"]), "email": email}
+    name = str(info.get("given_name") or str(info.get("name") or "").split(" ")[0])[:40]
+    return {"sub": str(info["sub"]), "email": email, "name": name}
 
 
 def user_id_from_google_sub(sub: str) -> str:

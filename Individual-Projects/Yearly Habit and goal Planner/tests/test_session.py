@@ -74,7 +74,7 @@ class GoogleTests(unittest.TestCase):
         self.cloud.add_google_user("good", "111", "Alice@X.test")
 
     def test_valid_credential(self):
-        self.assertEqual(ses.verify_google_credential("good"), {"sub": "111", "email": "alice@x.test"})
+        self.assertEqual(ses.verify_google_credential("good"), {"sub": "111", "email": "alice@x.test", "name": ""})
 
     def test_rejections(self):
         c = self.cloud
@@ -88,6 +88,19 @@ class GoogleTests(unittest.TestCase):
         for cred in ("wrong-aud", "wrong-iss", "expired", "unverified", "no-sub", "no-email", "bad-exp", "unknown", "", None, 5, "x" * 5000):
             with self.assertRaises(storemod.AuthError, msg=str(cred)[:20]):
                 ses.verify_google_credential(cred)
+
+    def test_first_name_comes_from_given_name_then_name_then_nothing(self):
+        c = self.cloud
+        c.add_google_user("gn", "10", "a@x.test", given_name="Priya", name="Priya Sharma")
+        c.add_google_user("n", "11", "b@x.test", name="Sam Lee")
+        c.add_google_user("none", "12", "c@x.test")
+        self.assertEqual([ses.verify_google_credential(x)["name"] for x in ("gn", "n", "none")], ["Priya", "Sam", ""])
+
+    def test_name_is_carried_in_the_session_token(self):
+        with mock.patch.dict(os.environ, {"SESSION_SECRET": SESSION_SECRET}):
+            tok, _ = ses.issue_token("g-1", "a@x.test", name="Priya")
+            self.assertEqual(ses.verify_token(tok)["name"], "Priya")
+            self.assertEqual(ses.verify_token(ses.issue_token("g-1", "a@x.test")[0])["name"], "")
 
     def test_google_issuer_without_scheme_is_accepted(self):
         self.cloud.add_google_user("short-iss", "8", "c@x.test", iss="accounts.google.com")

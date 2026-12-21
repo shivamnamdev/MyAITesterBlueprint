@@ -22,9 +22,12 @@ The Today view is a one-screen bento dashboard. Rendering lives in `web/today.js
 | The list | today's month `monthly_tasks` | `/api/monthly_task/add`, `/api/monthly_task/toggle` |
 | Streaks | top current streaks + total reps | — |
 | One line a day | `vitals.days[d].one_line` | `POST /api/vitals` |
-| Year card | `vitals.word_of_year`, days left | — (links to Year view) |
+| Year card | word of the current year (`vitals.years`, SOP 10), days left | — (links to Year view) |
 | Side quests | `side_quests` | `POST /api/quest/toggle` |
 
 ## Server rules
 - `command_parser.execute_command` does not substitute another month when `month_id` is missing from the data.
 - `rollover_unfinished_tasks` only moves tasks whose date key belongs to `month_id`.
+
+## Greeting
+The hero says "Good morning/afternoon/evening" plus the person's first name when it is known. In the cloud app the name comes from their Google account (`given_name`, carried in the session token as `name`). With no name (local app, or Google gave none) it says just the greeting. No name is ever hard-coded.

@@ -190,6 +190,15 @@ class DayDataTests(ApiCase):
         self.assertEqual(d["vitals"]["life_wheel"], {"Body": 10, "Mind": 1})
         self.assertEqual(len(d["vitals"]["days"]["2026-12-17"]["top3"]), 3)
 
+    def test_word_and_wheel_are_kept_per_year(self):
+        self.post("/api/vitals", {"year": 2026, "word_of_year": "FOCUS", "life_wheel": {"Body": 7}})
+        self.post("/api/vitals", {"year": 2027, "word_of_year": "BOLD", "life_wheel": {"Body": 3}})
+        years = self.data()["vitals"]["years"]
+        self.assertEqual(years["2026"]["word"], "FOCUS")
+        self.assertEqual(years["2026"]["life_wheel"], {"Body": 7})
+        self.assertEqual(years["2027"]["word"], "BOLD")
+        self.assertEqual(years["2027"]["life_wheel"], {"Body": 3})
+
     def test_vitals_ignores_unknown_fields(self):
         self.post("/api/vitals", {"date": "2026-12-17", "hack": "x"})
         self.assertNotIn("hack", self.data()["vitals"]["days"]["2026-12-17"])

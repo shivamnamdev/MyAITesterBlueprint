@@ -23,6 +23,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import month_manager  # noqa: E402
+import year_profiles  # noqa: E402
 import store as storemod  # noqa: E402
 import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
@@ -246,9 +247,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": str(err)})
             return
         uid = sessionmod.user_id_from_google_sub(who["sub"])
-        token, exp = sessionmod.issue_token(uid, who["email"])
+        token, exp = sessionmod.issue_token(uid, who["email"], name=who["name"])
         storemod.remember_email(who["email"], uid)
-        self._send_json(200, {"token": token, "email": who["email"], "expires_at": exp})
+        self._send_json(200, {"token": token, "email": who["email"], "name": who["name"], "expires_at": exp})
 
     def _handle_post(self) -> None:
         parsed = urlparse(self.path)
@@ -664,11 +665,14 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         day_v[k] = body[k]
                 if "book" in body:
                     vitals["book"] = str(body["book"]).strip()
-                if "word_of_year" in body:
+                year = year_profiles.valid_year(body.get("year"))
+                if year is not None:
+                    year_profiles.update_year(vitals, data.get("months", []), dt.date.today().year, year, body)
+                elif "word_of_year" in body:
                     vitals["word_of_year"] = str(body["word_of_year"]).strip() or "STEADY"
-                if "word_tagline" in body:
+                if year is None and "word_tagline" in body:
                     vitals["word_tagline"] = str(body["word_tagline"]).strip()
-                if "life_wheel" in body and isinstance(body["life_wheel"], dict):
+                if year is None and "life_wheel" in body and isinstance(body["life_wheel"], dict):
                     lw = vitals.setdefault("life_wheel", {})
                     for area, val in body["life_wheel"].items():
                         lw[area] = max(1, min(10, int(val)))

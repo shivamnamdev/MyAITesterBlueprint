@@ -26,7 +26,7 @@
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || "Sign-in failed");
-    save({ access_token: json.token, expires_at: json.expires_at, email: json.email });
+    save({ access_token: json.token, expires_at: json.expires_at, email: json.email, name: json.name || "" });
     location.reload();
   }
 
@@ -59,6 +59,7 @@
   const Auth = {
     get cloud() { return cfg.cloud; },
     get email() { return session?.email || ""; },
+    get name() { return session?.name || ""; },
     header() { return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}; },
     /** Resolves when the user may use the app. In cloud mode with no valid session it shows the login screen and never resolves. */
     async ready() {

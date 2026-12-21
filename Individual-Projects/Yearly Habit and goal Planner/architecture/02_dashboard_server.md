@@ -43,7 +43,7 @@ Serve the interactive Yearly Habit & Goal Planner SPA (`web/`) and provide deter
 ## Today's data
 | Endpoint | Body | Effect |
 |---|---|---|
-| `/api/vitals` | `{date, water? sleep? move? reading? mood? energy? one_line? top3? book? word_of_year? word_tagline? life_wheel?}` | Merges into `vitals.days[date]` (or the year-level `vitals` fields). `life_wheel` values clamp to 1..10, `top3` to 3 items |
+| `/api/vitals` | `{date, water? sleep? move? reading? mood? energy? one_line? top3? book? year? word_of_year? word_tagline? life_wheel?}` | Merges into `vitals.days[date]` (or, with `year`, `vitals.years[year]`; see SOP 10). `life_wheel` values clamp to 1..10, `top3` to 3 items |
 | `/api/energy` | `{date, level}` | `energy_logs[date]`, level in `low\|steady\|high\|beast` (400 otherwise) |
 | `/api/command` | `{text, month_id, today}` | Runs the command parser (SOP 03). Returns `logs[]`. Does **not** fall back to another month |
 
