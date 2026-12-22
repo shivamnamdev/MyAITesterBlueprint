@@ -757,10 +757,10 @@ function showThemeModal() {
     { id: "green", name: "💚 Cyber Emerald" },
     { id: "light", name: "☀️ Warm Paper Light" },
   ];
-  const dash = window.NAP_DASH || "classic";
+  const dash = window.NAP_DASH || "focus";
   const dashboards = [
-    { id: "classic", name: "▦ Classic — the original card grid" },
-    { id: "focus", name: "◎ Focus — header, tiles, sleep chart, score" },
+    { id: "focus", name: "◎ Focus — header, tiles, sleep chart, score (default)" },
+    { id: "classic", name: "▦ Classic — a flat card grid" },
   ];
   openModal("Choose Theme", `<div style="display:flex;flex-direction:column;gap:8px">
     ${themes.map((t) => `<button class="eq-btn ${cur === t.id ? "active" : ""}" style="padding:11px;font-size:13px" onclick="setTheme('${t.id}')">${t.name}</button>`).join("")}
@@ -777,7 +777,7 @@ window.setTheme = (id) => {
 };
 
 window.setDashboard = (id) => {
-  if (id === (window.NAP_DASH || "classic")) return closeModal();
+  if (id === (window.NAP_DASH || "focus")) return closeModal();
   localStorage.setItem("nap_dash", id);
   location.reload(); // the dashboards are separate scripts; only one runs at a time (SOP 14)
 };

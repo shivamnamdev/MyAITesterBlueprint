@@ -7,7 +7,7 @@
   - `architecture/` — Technical SOPs (updated before code changes).
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
-  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `auth.js` (cloud sign-in), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
+  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `auth.js` (cloud sign-in), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `glass.js` + `glass.css` (the app-wide glass look, SOP 14d), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
   - `tests/` — `unittest` suites for the tools and the API (`python3 -m unittest discover -s tests`).
 - **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
 - **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays. An unlogged vital is `0` / `—`, never a placeholder.
@@ -17,7 +17,7 @@
 - **Failures Are Visible:** A failed request shows a message; it never fails silently.
 
 ## 2. Behavioral Rules (Goal-Driven "Not Another Planner" UX)
-- **Theme:** Dark glass bento on near-black (`#07080A` / `#0D0F13`) with an accent colour and ambient glow. Default accent is orange (`#FF5A1F`); five themes (Orange, Pink, Blue, Green, Warm Paper Light) via the theme button, saved in `localStorage`.
+- **Theme:** One look everywhere (SOP 14d): floating glass panels, a sidebar and a blurred room. Only the colour palette changes: Orange (default), Pink, Blue, Green, Warm Paper Light, via the theme button, saved in `localStorage`.
 - **Five Views (tabs):**
   - **Today:** hero date and completion ring, "Clear your head" command bar, Top 3, Today's Plan (grouped by a time written in the title), Water / Sleep / Move, all of this month's habits with 7-day trail and current streak, Reading, Mood and Energy check-in, The List (monthly tasks), Streaks, One line a day, the year card, and Side Quests.
   - **Week:** month selector, `SELECT WEEK` filter (`ALL`, `WEEK 1`..`WEEK 5`, `OTHERS`), summary ring and one column of weekly tasks per week.

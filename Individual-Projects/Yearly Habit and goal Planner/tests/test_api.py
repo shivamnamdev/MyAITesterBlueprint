@@ -209,7 +209,7 @@ class DayDataTests(ApiCase):
         self.post("/api/vitals", {"prefs": {"custom_dashboard": None}})
         prefs = self.data()["vitals"]["prefs"]
         self.assertNotIn("custom_dashboard", prefs)
-        self.assertEqual(prefs["dashboard"], "classic")
+        self.assertEqual(prefs["dashboard"], "focus")
 
     def test_tiles_are_validated_and_saved(self):
         tiles = [{"id": "a1", "type": "bar", "source": "habit", "param": " Make the bed ", "size": "m", "range": "14", "title": "Bed"},

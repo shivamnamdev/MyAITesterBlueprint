@@ -18,13 +18,13 @@
     if (!checked && state.data) {
       checked = true;
       const want = prefs().dashboard;
-      if (want && want !== window.NAP_DASH && sessionStorage.getItem("nap_dash_sync") !== want) {
+      if (Object.prototype.hasOwnProperty.call(DASH_FILES, want || "") && want !== window.NAP_DASH && sessionStorage.getItem("nap_dash_sync") !== want) {
         sessionStorage.setItem("nap_dash_sync", want); // guard: never reload twice for the same value
         localStorage.setItem(KEY, want);
         location.reload();
         return;
       }
-      if (!want && window.NAP_DASH !== "classic") api("/api/vitals", "POST", { prefs: { dashboard: window.NAP_DASH } }).catch(() => {});
+      if (!want && localStorage.getItem(KEY)) api("/api/vitals", "POST", { prefs: { dashboard: window.NAP_DASH } }).catch(() => {});
     }
     return base.apply(this, arguments);
   };
@@ -100,7 +100,7 @@
       });
     };
     if (c) $("#cdRemove").onclick = () => save({ custom_dashboard: null }, () => {
-      if (window.NAP_DASH === "custom") { localStorage.setItem(KEY, "classic"); location.reload(); } else { closeModal(); showToast("Removed"); }
+      if (window.NAP_DASH === "custom") { localStorage.setItem(KEY, "focus"); location.reload(); } else { closeModal(); showToast("Removed"); }
     });
   };
 })();
