@@ -108,3 +108,10 @@
 - UI: Device card on Today (full-width row) and a "Connect a device" modal (`web/devices.js`) with a curl and iOS Shortcut recipe.
 - Tests: `tests/test_device_ingest.py` (13: validation, token store, local API, cloud isolation between users, session token ≠ device token). Checked in headless Chrome on a scratch copy: empty card, push, tiles, sleep/move fallback, typed value wins, key shown once.
 - Not done (later phases): Capacitor app with HealthKit / Health Connect, widgets, Fitbit/Garmin/Oura OAuth, rate limiting per key, device data in the Year day popup, a "last synced" warning when a device goes quiet.
+## Instant clicks (2026-12-22, SOP 12)
+- Toggles (habit day, task, weekly/monthly task, side quest, goal step/status) now update the screen first and save in the background.
+- `api()` queues every non-GET request so saves reach the server one at a time (it rejects a save whose version moved).
+- On failure the app shows the error and reloads `/api/data`.
+- New: `web/optimistic.js`, `tests/optimistic.test.js`, `tests/test_optimistic_parity.py` (JS result must equal the real server's result for every covered path). Suite: 136 tests OK.
+- Browser check (scratch copy, server slowed to 1.5 s per save): a click changed the cell within 30 ms; three rapid clicks sent three ordered saves and the screen matched the server afterwards; a forced server error rolled the cell back with a message.
+- Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
