@@ -40,10 +40,7 @@
 
   async function post(url, body) {
     try {
-      const res = await api(url, "POST", body);
-      state.data = res.data;
-      renderAll();
-      return res;
+      return await act(url, body); // toggles are instant, everything else waits for the server (SOP 12)
     } catch (err) {
       showToast(err.message);
       return null;
