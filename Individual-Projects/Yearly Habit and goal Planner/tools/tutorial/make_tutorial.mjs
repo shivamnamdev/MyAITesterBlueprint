@@ -91,7 +91,7 @@ const center = async (sel) => {
   // bring the element into the comfortable middle band of the viewport (smoothly, with frames), then return its centre
   for (let i = 0; i < 2; i++) {
     const p = await js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, vh: innerHeight, top: r.top, h: r.height }; })()`);
-    if (!p) throw new Error("missing element: " + sel);
+    if (!p) throw new Error("missing element: " + sel + " | " + (await js("JSON.stringify({ m: state.selectedMonthId, view: state.activeView, modal: document.querySelector('#modalBackdrop').className })")));
     if (p.y > 90 && p.y < p.vh - 130) return p;
     const delta = p.y - p.vh * 0.45, start = await js("scrollY"), steps = 6;
     for (let s = 1; s <= steps; s++) { await js(`scrollTo(0, ${start + (delta * s) / steps})`); await sleep(40); await snap(0.05); }
@@ -146,7 +146,7 @@ const T = {
     await snap(w);
   },
   tab: async (view) => { await T.click(`.nav-tab[data-view="${view}"]`); await sleep(300); await js("scrollTo(0,0)"); await snap(0.8); },
-  expect: async (cond, msg) => { if (!(await js(cond))) throw new Error("EXPECTATION FAILED: " + msg); },
+  expect: async (cond, msg) => { if (!(await js(cond))) throw new Error("EXPECTATION FAILED: " + msg + " | " + (await js("JSON.stringify({ n: state.data && state.data.months.length, overlay: !!document.querySelector('#authOverlay'), url: location.href })"))); },
 };
 
 // ---------- scenes ----------
@@ -240,7 +240,7 @@ S("switch-account", async () => {
   await T.hold(1);
   await T.who("fake:rich");
   await T.click("#authGoogle button");
-  await sleep(2600); await T.expect("state.data.months.length === 3", "busy planner loaded"); await snap(1);
+  await sleep(2600); await T.expect("state.data.months.length === 4", "busy planner loaded"); await snap(1);
 });
 
 S("today", async () => {
@@ -327,9 +327,28 @@ S("year", async () => {
   await T.scroll(520, 2.5);
 });
 
+S("day-popup", async () => {
+  T.say("Every square in the heat map is a button. Click a day to open its dashboard. Summary shows the day at a glance. Switch to Detail for every habit, task and note. And below, the same date in earlier years, with arrows showing whether you did better or worse than the year before.");
+  await setCaption("15. Open any day", "Click a square: Summary or Detail, plus the same day in earlier years.");
+  await js("scrollTo(0, 420)");
+  await T.click('.year-section[data-year="2026"] .yd-cell[data-date="2026-12-18"]');
+  await T.expect("document.querySelector('#modalBackdrop').classList.contains('open')", "day popup open");
+  await T.hold(2.5);
+  await T.click('[data-day-mode="detail"]');
+  await T.hold(2);
+  await js("document.querySelector('.modal').scrollTo({ top: 400 })"); await sleep(400); await snap(1.5);
+  await T.click('[data-day-mode="summary"]');
+  for (let y = 0; y <= 420; y += 60) { await js(`document.querySelector('.modal').scrollTo({ top: ${y} })`); await sleep(40); await snap(0.07); }
+  await T.hold(2.5);
+  await T.click('[data-day-open="2025-12-18"]');
+  await T.hold(2.5);
+  await T.click("#modalClose");
+  await js("scrollTo(0, 0)"); await sleep(300);
+});
+
 S("month", async () => {
   T.say("The Month page begins with six tiles: a daily summary, a wave showing how consistent you were each day, your daily tasks, monthly tasks, and the month's overall accomplishment. Below is the daily tasks calendar, where each day sits under its real weekday, starting on Monday. Tick tasks, or press plus to add one.");
-  await setCaption("15. Month overview", "Summary tiles, a consistency wave, and a real calendar of your daily tasks.");
+  await setCaption("16. Month overview", "Summary tiles, a consistency wave, and a real calendar of your daily tasks.");
   await T.tab("matrix");
   await T.click("#tabCalendar");
   await T.hold(2);
@@ -340,7 +359,7 @@ S("month", async () => {
 
 S("matrix", async () => {
   T.say("Slide across to the Day Habit Matrix. At the top are your ten most and ten least consistent habits. Below, every habit has a row, every day has a column, with the weekday letter above each date. Click a square to tick that day, and see the total and percentage at the end of the row.");
-  await setCaption("16. Day habit matrix", "Top 10 most and least consistent, then every habit, every day.");
+  await setCaption("17. Day habit matrix", "Top 10 most and least consistent, then every habit, every day.");
   await js("scrollTo(0,0)");
   await T.click("#tabMatrix");
   await T.hold(2);
@@ -351,7 +370,7 @@ S("matrix", async () => {
 
 S("goals", async () => {
   T.say("Goals are your bigger plans. Each goal has an area of life, a reward, a deadline and steps you tick off. Press the status to move a goal along, or press New Goal to add one.");
-  await setCaption("17. Goals", "Steps, rewards and deadlines for the bigger picture.");
+  await setCaption("18. Goals", "Steps, rewards and deadlines for the bigger picture.");
   await T.tab("goals");
   await T.hold(1.5);
   await T.click("#goalsGrid .bento:first-child .circle-chk:not(.done)");
@@ -365,7 +384,7 @@ S("goals", async () => {
 
 S("remove", async () => {
   T.say("Everything you add can be removed. Tasks go with one click on the cross. Habits, goals and quests ask you first, so nothing disappears by accident.");
-  await setCaption("18. Removing things", "Tasks: one click. Habits, goals and quests: you are asked first.");
+  await setCaption("19. Removing things", "Tasks: one click. Habits, goals and quests: you are asked first.");
   await T.tab("today");
   await T.click("#todayPlan [data-act=task-delete]");
   await T.click("#todayHabits [data-act=habit-remove]");
@@ -376,7 +395,7 @@ S("remove", async () => {
 
 S("themes", async () => {
   T.say("Make it yours. The palette button switches between five themes. The sync button lets you download a backup of all your data, or export the whole planner as a single file you can keep.");
-  await setCaption("19. Themes and backup", "Five themes, plus a JSON backup and a single-file export.");
+  await setCaption("20. Themes and backup", "Five themes, plus a JSON backup and a single-file export.");
   for (const n of [3, 4, 1]) {  // blue, green, back to the default orange (picking a theme closes the picker)
     await T.click("#btnThemeModal");
     await T.hold(0.8);
@@ -390,7 +409,7 @@ S("themes", async () => {
 
 S("privacy", async () => {
   T.say("Your planner is saved to your Google account on the site, so you can open it from any device. Other people who sign in see only their own planner, never yours. When you are done, press the sign out button.");
-  await setCaption("20. Private and synced", "Saved to your account, available on any device. Sign out any time.");
+  await setCaption("21. Private and synced", "Saved to your account, available on any device. Sign out any time.");
   await T.hold(2.5);
   await T.click("#btnSignOut"); await sleep(1500);
   await T.hold(1.5);
@@ -445,6 +464,7 @@ try {
   fs.writeFileSync(path.join(OUT, "captions.vtt"), vtt);
   console.log(`\nDONE ${outMp4}  ${(at / 60).toFixed(1)} min  ${(fs.statSync(outMp4).size / 1048576).toFixed(1)} MB`);
 } catch (e) {
+  try { const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(OUT, "failure.png"), Buffer.from(r.data, "base64")); } catch { /* best effort */ }
   console.error("\nFAILED:", e.message);
   process.exitCode = 1;
 } finally { cleanup(); }

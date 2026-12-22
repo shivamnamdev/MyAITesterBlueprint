@@ -91,3 +91,7 @@
 - Request: click a day colour on the Year tab for that day's dashboard (summary / detail toggle) and compare the same date across years.
 - SOP 11 first. `web/day_logic.js` (pure, JS unit tests) + popup in `web/app.js`. Each square is a button; the popup has a Summary/Detail toggle and a table of the same date in every year (newest first, ▲/▼ against the year before, click a year to open that day). Read-only, no new storage.
 - Checked with real clicks on sample data plus a second year: popup, toggle, jump to 2025, close, empty day.
+
+## Tutorial re-rendered with the day popup (2026-12-22)
+- Added Dec 2025 to the sample planner and a "day-popup" scene (summary, detail, same day in earlier years); the Year scene now matches the per-year layout. 24 scenes, about 4.8 min.
+- Found while recording: in the long day popup the close button scrolled out of reach. The popup header is now sticky.
