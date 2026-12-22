@@ -37,5 +37,12 @@ Let a phone, watch or any script push daily numbers (steps, sleep, active minute
 - Sleep and Move cards fall back to `device.sleep_h` / `device.move_min`.
 - New **Device** card: steps, resting HR, HRV, active kcal, weight (only metrics present), source and "updated … ago", and a **Connect a device** button opening the token modal (list, create, revoke, copy-paste recipe for an iOS Shortcut and `curl`).
 
+## Phase 1 (visibility and safety)
+- **Rate limit:** each key may push at most **60 times per hour** (fixed UTC hour windows). The 61st gets `429` with `Retry-After` (seconds to the next hour) and nothing is written. The counter is a small per-key record (`habit-planner:devrate:<sha256>` → `{"w": hour number, "n": count}`); it is a soft limit (read then write, not atomic) meant to stop a runaway automation, not an attacker.
+- **Last used:** every accepted push stamps `last_used` (ISO time) on the key's registry row, at most once a minute. `GET /api/devices` returns it per key (`null` = never used). The modal shows "last used … ago" or "never used".
+- **Stale warning:** the Device card looks at the newest `device.updated_at` across all days. If the newest sync is older than **36 hours**, the card shows "Last synced N d ago. Check the automation on your phone." Nothing is shown to people who never connected a device.
+- **Year day popup:** a day's device numbers appear in the Summary tiles (Steps, Resting HR, only when present) and as a "From your device" block in Detail (every metric present and the source). Sleep and Movement use the device value when nothing was typed, the same rule as Today. The comparison table gains Steps and Resting HR rows. `DayLogic.dayFacts` returns `steps, restingHr, hrv, activeKcal, weightKg, mindful, deviceSource, sleepFromDevice, moveFromDevice`.
+- **Recipes:** the modal also explains Android (HTTP Shortcuts or Tasker) next to the iPhone Shortcut.
+
 ## Not in scope (later phases)
-Capacitor app with HealthKit/Health Connect, widgets, cloud wearable APIs (Fitbit/Garmin/Oura OAuth), per-request rate limiting, showing device data in the Year day popup.
+Capacitor app with HealthKit/Health Connect, widgets, cloud wearable APIs (Fitbit/Garmin/Oura OAuth).

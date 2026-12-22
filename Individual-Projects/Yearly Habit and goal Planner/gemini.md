@@ -130,7 +130,7 @@
 - **Device data (SOP 13).** `vitals.days[d].device` is optional and written only by `POST /api/ingest`; manual fields are never overwritten by it. Shape:
   `{"source": "apple-health", "updated_at": "ISO", "steps": 8421, "sleep_h": 7.2, "move_min": 34, "active_kcal": 410, "resting_hr": 58, "hrv_ms": 62.5, "weight_kg": 71.3, "mindful_min": 10}` (every metric optional; ranges in `tools/device_ingest.py`).
   Today shows `vitals.days[d].sleep` / `.move` when set, otherwise `device.sleep_h` / `device.move_min`, marked "from device".
-- **Device tokens are NOT in the planner document** (so `/api/data` can never leak them). Cloud: Redis `habit-planner:devtok:<sha256>` = user id (empty = revoked) and `habit-planner:devtoks:<uid>` = JSON list of `{id, label, hash, created}`. Local: `data/device_tokens.json` with the same two maps. Only the SHA-256 of a token is stored; the token (`nap_` + 43 url-safe chars) is shown once.
+- **Device tokens are NOT in the planner document** (so `/api/data` can never leak them). Cloud: Redis `habit-planner:devtok:<sha256>` = user id (empty = revoked) and `habit-planner:devtoks:<uid>` = JSON list of `{id, label, hash, created, last_used?}` (`last_used` ISO time of the last accepted push). Rate counter: `habit-planner:devrate:<sha256>` = `{"w": hour number, "n": pushes}` (SOP 13 phase 1). Local: `data/device_tokens.json` with the same two maps. Only the SHA-256 of a token is stored; the token (`nap_` + 43 url-safe chars) is shown once.
 
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.

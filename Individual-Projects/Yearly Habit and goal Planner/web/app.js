@@ -363,6 +363,15 @@ function dayTitle(iso) {
   return `${MonthLogic.weekdayName(y, m, d)} ${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`;
 }
 
+function deviceBlock(f) {
+  const rows = [["Steps", f.steps === null ? null : f.steps.toLocaleString("en-US")], ["Resting HR", f.restingHr === null ? null : `${f.restingHr} bpm`],
+    ["HRV", f.hrv === null ? null : `${f.hrv} ms`], ["Active energy", f.activeKcal === null ? null : `${f.activeKcal} kcal`],
+    ["Weight", f.weightKg === null ? null : `${f.weightKg} kg`], ["Mindful", f.mindful === null ? null : `${f.mindful} min`]].filter(([, v]) => v !== null);
+  if (!rows.length && !f.sleepFromDevice && !f.moveFromDevice) return "";
+  return `<h4>From your device${f.deviceSource ? ` (${escapeHtml(f.deviceSource)})` : ""}</h4>
+    <div class="day-kv">${rows.map(([k, v]) => `<span>${k}</span><b>${escapeHtml(v)}</b>`).join("")}</div>`;
+}
+
 function dayPopupHtml(iso, mode) {
   const f = DayLogic.dayFacts(state.data, iso);
   const cmp = DayLogic.compareYears(state.data, iso);
@@ -382,8 +391,10 @@ function dayPopupHtml(iso, mode) {
       ${tile("Tasks", f.tasksTotal ? `${f.tasksDone}/${f.tasksTotal}` : "–")}
       ${tile("Top 3", f.top3.length ? `${f.top3Done}/${f.top3.length}` : "–")}
       ${tile("Water", na(f.water, ""), "glasses")}
-      ${tile("Sleep", na(f.sleep, ""), "hours")}
-      ${tile("Movement", na(f.move, ""), "min")}
+      ${tile("Sleep", na(f.sleep, ""), f.sleepFromDevice ? "hours · from device" : "hours")}
+      ${tile("Movement", na(f.move, ""), f.moveFromDevice ? "min · from device" : "min")}
+      ${f.steps !== null ? tile("Steps", f.steps.toLocaleString("en-US"), "from device") : ""}
+      ${f.restingHr !== null ? tile("Resting HR", String(f.restingHr), "bpm · from device") : ""}
       ${tile("Reading", na(f.reading, ""), "pages")}
       ${tile("Mood", e(f.mood || "–"))}
       ${tile("Energy", e(f.energy || "–"))}
@@ -396,6 +407,7 @@ function dayPopupHtml(iso, mode) {
       <h4>Top 3</h4>${list(f.top3.map((t) => `<li>${mark(t.done)}<span>${e(t.text)}</span></li>`), "No Top 3 set.")}
       <h4>Body and mind</h4>
       <div class="day-kv"><span>Water</span><b>${na(f.water, " glasses")}</b><span>Sleep</span><b>${na(f.sleep, " h")}</b><span>Movement</span><b>${na(f.move, " min")}</b><span>Reading</span><b>${na(f.reading, " pages")}</b><span>Mood</span><b>${e(f.mood || "–")}</b><span>Energy</span><b>${e(f.energy || "–")}</b></div>
+      ${deviceBlock(f)}
       <h4>Side quests</h4>${list(f.quests.map((q) => `<li>${mark(true)}<span>${e(q)}</span></li>`), "None completed.")}
       <h4>One line</h4>${f.oneLine ? `<div class="day-line">“${e(f.oneLine)}”</div>` : `<div class="day-empty">No note.</div>`}`;
   }

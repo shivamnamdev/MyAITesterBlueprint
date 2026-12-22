@@ -155,9 +155,11 @@ class PlannerHandler(BaseHTTPRequestHandler):
         # Keep terminal clean unless debugging
         pass
 
-    def _send_json(self, code: int, payload: Any) -> None:
+    def _send_json(self, code: int, payload: Any, headers: dict[str, str] | None = None) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -289,9 +291,15 @@ class PlannerHandler(BaseHTTPRequestHandler):
         """Device push (SOP 13). Authenticated by a personal device token, answers with no planner data."""
         auth = self.headers.get("Authorization", "")
         token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-        uid = device_token_store().resolve(token)
+        tokens = device_token_store()
+        uid = tokens.resolve(token)
         if not uid:
             self._send_json(401, {"error": "Invalid or revoked device token"})
+            return
+        allowed, retry = tokens.touch(uid, token)
+        if not allowed:
+            self._send_json(429, {"error": f"Too many pushes from this key (max {device_tokens.RATE_LIMIT} per hour)"},
+                            {"Retry-After": str(retry)})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
