@@ -108,3 +108,4 @@
 - UI: Device card on Today (full-width row) and a "Connect a device" modal (`web/devices.js`) with a curl and iOS Shortcut recipe.
 - Tests: `tests/test_device_ingest.py` (13: validation, token store, local API, cloud isolation between users, session token ≠ device token). Checked in headless Chrome on a scratch copy: empty card, push, tiles, sleep/move fallback, typed value wins, key shown once.
 - Not done (later phases): Capacitor app with HealthKit / Health Connect, widgets, Fitbit/Garmin/Oura OAuth, rate limiting per key, device data in the Year day popup, a "last synced" warning when a device goes quiet.
+- 2026-12-22: Month matrix gets the workbook's daily percentage bar chart and a progress bar per habit (SOP 07). `MonthLogic.dailyProgress` and `band`, 2 node tests.

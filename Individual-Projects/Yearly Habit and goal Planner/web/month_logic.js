@@ -41,8 +41,20 @@
     return before.length ? before[before.length - 1] : sorted[0];
   }
 
+  /** Per-day habit completion for the month: [{day, done, total, pct}]. pct is a whole number, 0 with no habits. */
+  function dailyProgress(habits, daysInMonth) {
+    const total = habits.length;
+    return Array.from({ length: daysInMonth }, (_, i) => {
+      const done = habits.reduce((a, h) => a + (h.days[i] === 1 ? 1 : 0), 0);
+      return { day: i + 1, done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+    });
+  }
+
+  /** Colour band for a rate: 'good' from 80, 'mid' from 50, else 'low'. */
+  function band(pct) { return pct >= 80 ? "good" : pct >= 50 ? "mid" : "low"; }
+
   const api = {
-    defaultMonthId,
+    defaultMonthId, dailyProgress, band,
     WEEKDAYS, SHORT, LETTERS, weekdayIndex, daysIn, calendarWeeks, weekGroups,
     weekdayLetter: (y, m, d) => LETTERS[weekdayIndex(y, m, d)],
     weekdayName: (y, m, d) => WEEKDAYS[weekdayIndex(y, m, d)],

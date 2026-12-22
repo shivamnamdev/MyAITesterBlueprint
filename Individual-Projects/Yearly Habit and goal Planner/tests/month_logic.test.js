@@ -77,3 +77,13 @@ test("default month: today's month, else latest before today, else earliest", ()
   assert.equal(L.defaultMonthId(["2026-12", "2026-01"], "2026-12-31"), "2026-12"); // unsorted input
   assert.equal(L.defaultMonthId([], "2026-12-18"), undefined);
 });
+
+test("dailyProgress: whole-number percent of habits ticked per day", () => {
+  const habits = [{ days: [1, 0, 1] }, { days: [1, 1, 0] }, { days: [0, 0, 0] }];
+  assert.deepEqual(L.dailyProgress(habits, 3).map((d) => [d.done, d.total, d.pct]), [[2, 3, 67], [1, 3, 33], [1, 3, 33]]);
+});
+
+test("dailyProgress with no habits is 0%, never NaN; band thresholds", () => {
+  assert.deepEqual(L.dailyProgress([], 2).map((d) => d.pct), [0, 0]);
+  assert.deepEqual([100, 80, 79, 50, 49, 0].map(L.band), ["good", "good", "mid", "mid", "low", "low"]);
+});

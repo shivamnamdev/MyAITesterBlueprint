@@ -95,14 +95,21 @@
           <td class="col-habit"><span class="rm-wrap"><span class="rm-name">${escapeHtml(h.name)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeHabit('${month.id}','${h.id}')">×</button></span></td>
           ${h.days.map((v, dIdx) => `<td><button class="day-cell ${v === 1 ? "done" : ""}" type="button" onclick="toggleHabit('${month.id}','${h.id}',${dIdx})">✓</button></td>`).join("")}
           <td><strong>${done}/${h.goal}</strong></td>
-          <td><strong>${rate}%</strong></td>
+          <td class="col-rate"><span class="rate-bar ${L.band(rate)}" title="${rate}% of goal"><i style="width:${Math.min(100, rate)}%"></i></span><strong>${rate}%</strong></td>
         </tr>`;
     }).join("");
     const empty = (month.habits || []).length ? "" : `<tr><td class="col-habit" colspan="${n + 3}" style="padding:22px 12px">
         <b>No habits yet.</b> <span class="bento-sub">Add the habits you want to track this month.</span>
         <button class="btn-sort" type="button" style="margin-left:10px" onclick="showAddHabitModal()">+ Add Habit</button></td></tr>`;
+    const prog = L.dailyProgress(month.habits || [], n);
+    const today = todayIso();
+    $("#dailyProgress").innerHTML = `<div class="dp-title">DAILY PERCENTAGE PROGRESS</div><div class="dp-bars" style="--n:${n}">${prog.map((p) => {
+      const dKey = `${month.id}-${String(p.day).padStart(2, "0")}`;
+      if (dKey > today) return `<div class="dp-col is-future" title="Day ${p.day} · not reached yet"><span class="dp-pct">–</span></div>`;
+      return `<div class="dp-col ${dKey === today ? "is-today" : ""}" title="Day ${p.day} · ${p.done}/${p.total} habits · ${p.pct}%"><span class="dp-bar ${L.band(p.pct)}" style="height:${p.pct}%"></span><span class="dp-pct">${p.pct}%</span></div>`;
+    }).join("")}</div>`;
     $("#habitMatrix").innerHTML = `<thead>
-      <tr><th class="col-habit" rowspan="3">HABIT</th>${weekRow}<th rowspan="3">GOAL</th><th rowspan="3">%</th></tr>
+      <tr><th class="col-habit" rowspan="3">HABIT</th>${weekRow}<th rowspan="3">GOAL</th><th rowspan="3" class="col-rate">%</th></tr>
       <tr>${letterRow}</tr><tr>${numRow}</tr></thead><tbody>${rows}${empty}</tbody>`;
   };
 

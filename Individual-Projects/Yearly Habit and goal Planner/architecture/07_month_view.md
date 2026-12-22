@@ -23,6 +23,8 @@ Month and Week tabs open on **today's month** (local date). If the data has no s
 
 ## Day Habit Matrix
 - `TOP 10 MOST CONSISTENT` and `TOP 10 LEAST CONSISTENT` side by side, above the matrix. Rate = ticks ÷ goal, capped at 100%.
+- **Daily percentage progress** (as in the workbook): a bar chart above the matrix, one bar per day, with the percentage under it. Day % = habits ticked that day ÷ habits tracked, rounded to a whole number; 0 when the month has no habits. Bars are scaled 0–100%, today's bar is highlighted, days after today show a dash instead of a 0% bar, and each bar's tooltip reads `Day 12 · 7/11 habits · 64%`.
+- **Per-habit progress:** the `%` column of every habit row holds a bar (ticks ÷ goal, capped at 100%) next to the number. The `%` column is pinned to the right edge so it stays visible while the days scroll. Colour: green at 80% and over, amber at 50–79%, red under 50%.
 - The matrix header copies the workbook: a `WEEK 1..5` row (7-day blocks from day 1), a row with the **weekday letter** (`M T W T F S S`), then the day number. The full weekday name is in each letter's tooltip.
 - The letters come from the calendar, not from the workbook at run time. `tests/test_weekday_header_matches_excel.py` proves they equal the workbook's own letters for every month sheet.
 
