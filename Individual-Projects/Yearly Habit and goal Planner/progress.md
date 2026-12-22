@@ -86,3 +86,8 @@
 - Question: what happens to 2026 once Jan 2027 is started? The tab showed one year only (`max month year <= today's year`), so 2026 detail would drop out of the tab when the calendar turned, and the word and life wheel were global, so 2027 edits would overwrite 2026.
 - Fix (SOP 10 first): tab renamed **Year**, one section per year with months, newest first. Word, tagline and life wheel are stored per year in `vitals.years`; old flat fields belong to the legacy year (most months) and are moved on the first per-year write. `tools/year_profiles.py` + `/api/vitals {year}`.
 - Checked in a scratch copy with Jan 2027 started: 2027 above 2026, edits to 2027 leave 2026 unchanged, Today shows the current year's word. Tests added.
+
+## Year heat map: day popup and same-day comparison (2026-12-21)
+- Request: click a day colour on the Year tab for that day's dashboard (summary / detail toggle) and compare the same date across years.
+- SOP 11 first. `web/day_logic.js` (pure, JS unit tests) + popup in `web/app.js`. Each square is a button; the popup has a Summary/Detail toggle and a table of the same date in every year (newest first, ▲/▼ against the year before, click a year to open that day). Read-only, no new storage.
+- Checked with real clicks on sample data plus a second year: popup, toggle, jump to 2025, close, empty day.
