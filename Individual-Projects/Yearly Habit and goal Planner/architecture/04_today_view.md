@@ -8,6 +8,10 @@ The Today view is a one-screen bento dashboard. Rendering lives in `web/today.js
 - **No placeholder data.** An unlogged vital is 0 (or `—` for sleep). Charts and averages use only values present in `vitals.days`.
 - **No borrowed tasks.** Today's Plan shows only `tasks_by_date[today]`.
 
+## Layout
+Header (greeting, date, open tasks, days to next year) and a tile strip (Top 3, Water, Sleep, Move, Reading, Mood, Streak; a tile turns green when its goal is met and click jumps to its card) sit above a Sleep area chart (7D/14D, only logged nights are drawn) and a Streaks ranking, then Today's plan (Open-only filter, + Add). The right rail holds the Today's score gauge and Habits. Everything else follows in a 3-column grid.
+Score gauge = done / planned across today's habits, today's tasks and side quests. View state (sleep range, plan filter) is in memory only.
+
 ## Cards
 | Card | Source | Writes |
 |---|---|---|
