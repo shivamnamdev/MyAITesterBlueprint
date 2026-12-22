@@ -117,3 +117,4 @@
 - New: `web/optimistic.js`, `tests/optimistic.test.js`, `tests/test_optimistic_parity.py` (JS result must equal the real server's result for every covered path). Suite: 136 tests OK.
 - Browser check (scratch copy, server slowed to 1.5 s per save): a click changed the cell within 30 ms; three rapid clicks sent three ordered saves and the screen matched the server afterwards; a forced server error rolled the cell back with a message.
 - Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
+- 2026-12-22: Today dashboards (SOP 14): **Classic** (the original grid, default) and **Focus** (the restyle), chosen from the 🎨 menu per browser; `nap_dash` in localStorage, page reloads on switch. Cause of the change: the Focus page structure had slipped into `index.html` in the BYOD commit ahead of its script; Classic now flattens it back.

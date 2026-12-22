@@ -1,5 +1,7 @@
 # SOP 04 — Today View
 
+> The Today tab has two dashboards (Classic and Focus). This SOP describes **Focus**; Classic is the original flat grid. See SOP 14.
+
 The Today view is a one-screen bento dashboard. Rendering lives in `web/today.js`, styling in `web/today.css` (scoped to `body[data-view="today"]`, so other views are unaffected).
 
 ## Invariants
