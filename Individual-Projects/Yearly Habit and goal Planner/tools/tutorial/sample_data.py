@@ -52,12 +52,25 @@ def month(year: int, mo: int, today_day: int | None, rnd: random.Random) -> dict
 def build() -> dict:
     rnd = random.Random(2026)
     months = [month(2026, 10, None, rnd), month(2026, 11, None, rnd), month(2026, 12, 18, rnd)]
+    # Last December, so the day popup has an earlier year to compare with. Its own generator keeps the 2026 data unchanged.
+    last = month(2025, 12, None, random.Random(2025))
+    for h in last["habits"]:
+        h["days"] = [t if i % 3 else 0 for i, t in enumerate(h["days"])]  # a quieter year
+    last["tasks_by_date"]["2025-12-18"] = [{"id": "2025-12-18-t1", "title": "Reply to emails", "done": True},
+                                           {"id": "2025-12-18-t2", "title": "Grocery shopping", "done": False},
+                                           {"id": "2025-12-18-t3", "title": "Call Mum", "done": True}]
+    months.insert(0, last)
     vitals_days = {}
     moods, energies = ["Okay", "Good", "Great", "Good", "Low", "Good"], ["Steady", "High", "Steady", "Full", "Low", "Steady"]
     for d in range(1, 19):
         vitals_days[f"2026-12-{d:02d}"] = {"water": rnd.randint(4, 8), "sleep": rnd.randint(6, 8), "move": rnd.choice([0, 20, 30, 45]),
                                            "reading": rnd.randint(0, 25), "mood": rnd.choice(moods), "energy": rnd.choice(energies),
                                            "one_line": "A calm, steady day." if d % 3 == 0 else ""}
+    for d in range(10, 25):
+        vitals_days[f"2025-12-{d:02d}"] = {"water": 3 + d % 3, "sleep": 6, "move": 10 * (d % 3), "reading": d % 8, "mood": "Okay", "energy": "Steady", "one_line": ""}
+    vitals_days["2025-12-18"].update({"water": 3, "sleep": 6, "move": 10, "reading": 4, "mood": "Okay", "energy": "Low",
+                                      "one_line": "A slow day, but I showed up.",
+                                      "top3": [{"text": "Send the report", "done": False}, {"text": "Short walk", "done": True}]})
     vitals_days[TODAY].update({"water": 5, "sleep": 7, "move": 30, "reading": 15, "mood": "Good", "energy": "Steady",
                                "one_line": "", "top3": [{"text": "Finish the report", "done": False}, {"text": "Go for a run", "done": True},
                                                           {"text": "Call Mum", "done": False}]})
@@ -78,7 +91,8 @@ def build() -> dict:
     return {"meta": {"version": "1.0", "source_file": "", "last_synced_at": None, "last_updated_at": "2026-12-18T08:00:00+00:00"},
             "areas_of_life": ["💰 Finances", "💼 Career", "📈 Personal Growth", "❤️ Health & Wellness", "👯\u200d♀️ Relationships"],
             "months": months, "goals": goals, "energy_logs": {}, "side_quests": quests,
-            "vitals": {"days": vitals_days, "book": "Atomic Habits", "word_of_year": "FOCUS", "word_tagline": "Small steps, every day.",
+            "vitals": {"years": {"2025": {"word": "BEGIN", "tagline": "Start where you are.", "life_wheel": {"Body": 5, "Mind": 5, "Work": 7, "Money": 4, "Family": 7, "Love": 6, "Fun": 4, "Growth": 5}}},
+                       "days": vitals_days, "book": "Atomic Habits", "word_of_year": "FOCUS", "word_tagline": "Small steps, every day.",
                        "life_wheel": {"Body": 7, "Mind": 6, "Work": 8, "Money": 5, "Family": 8, "Love": 7, "Fun": 6, "Growth": 7}}}
 
 

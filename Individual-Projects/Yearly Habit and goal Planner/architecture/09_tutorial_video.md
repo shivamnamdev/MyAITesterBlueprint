@@ -21,3 +21,6 @@
 ```bash
 node tools/tutorial/make_tutorial.mjs            # writes .tmp/tutorial/habit-planner-tutorial.mp4
 ```
+
+## Update (2026-12-22)
+The sample planner now also holds Dec 2025 (a quieter month with its own word, "BEGIN"), so the **day popup** scene can show the same-day comparison across years (SOP 11). Scenes: 24, about 4.8 minutes.

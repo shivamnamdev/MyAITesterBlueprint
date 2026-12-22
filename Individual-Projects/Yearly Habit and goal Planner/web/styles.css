@@ -467,6 +467,7 @@ body[data-theme="light"] .nav-tab.active {
 
 /* Day popup (SOP 11) */
 .modal.modal-wide { color-scheme: dark; max-width: 760px; max-height: 88vh; overflow-y: auto; }
+.modal.modal-wide .modal-header { position: sticky; top: -20px; z-index: 2; background: var(--bg-card); margin: -20px -20px 14px; padding: 16px 20px 10px; }
 .day-toggle { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); margin-bottom: 14px; }
 .day-toggle button { border: 0; background: none; color: var(--text-muted); font-weight: 800; font-size: 12.5px; padding: 7px 18px; border-radius: 999px; cursor: pointer; }
 .day-toggle button.on { background: var(--accent); color: #fff; }
