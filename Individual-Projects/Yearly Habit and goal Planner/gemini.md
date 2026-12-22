@@ -127,6 +127,10 @@
 - `energy_logs` (command bar / `POST /api/energy`: `low|steady|high|beast`) and `vitals.days[d].energy` (Today's Check-in card: `Empty|Low|Steady|High|Full`) are two separate stores and are not synced. Known duplication.
 - `deleted` and `vitals.book` are absent until first used.
 - Dates are local `YYYY-MM-DD`. Month ids are `YYYY-MM`.
+- **Device data (SOP 13).** `vitals.days[d].device` is optional and written only by `POST /api/ingest`; manual fields are never overwritten by it. Shape:
+  `{"source": "apple-health", "updated_at": "ISO", "steps": 8421, "sleep_h": 7.2, "move_min": 34, "active_kcal": 410, "resting_hr": 58, "hrv_ms": 62.5, "weight_kg": 71.3, "mindful_min": 10}` (every metric optional; ranges in `tools/device_ingest.py`).
+  Today shows `vitals.days[d].sleep` / `.move` when set, otherwise `device.sleep_h` / `device.move_min`, marked "from device".
+- **Device tokens are NOT in the planner document** (so `/api/data` can never leak them). Cloud: Redis `habit-planner:devtok:<sha256>` = user id (empty = revoked) and `habit-planner:devtoks:<uid>` = JSON list of `{id, label, hash, created}`. Local: `data/device_tokens.json` with the same two maps. Only the SHA-256 of a token is stored; the token (`nap_` + 43 url-safe chars) is shown once.
 
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.

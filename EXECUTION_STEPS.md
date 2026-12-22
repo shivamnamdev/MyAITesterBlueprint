@@ -352,6 +352,17 @@ node tools/tutorial/make_tutorial.mjs        # ports 18990/18991 must be free
 ```
 **Output:** `.tmp/tutorial/habit-planner-tutorial.mp4` and `captions.vtt` (gitignored).
 
+### Device ingest (BYOD, Yearly Habit & Goal Planner)
+**Overview:** A phone, watch or script pushes steps / sleep / heart rate into Today with a personal key (SOP `architecture/13_byod_device_ingest.md`). Keys are created in the app: Today → Device → *Connect a device*.
+**Prerequisites:** the planner running (local `./start.sh`, port 8765, or the deployed app) and a key from the modal.
+**Execution Steps:**
+```bash
+curl -X POST http://localhost:8765/api/ingest \
+  -H "Authorization: Bearer nap_YOUR_KEY" -H "Content-Type: application/json" \
+  -d '{"date":"2026-12-22","source":"my-phone","metrics":{"steps":8421,"sleep_h":7.2,"move_min":34}}'
+```
+**Notes:** metrics allowed: `steps, sleep_h, move_min, active_kcal, resting_hr, hrv_ms, weight_kg, mindful_min`. Local keys are stored (hashed) in `data/device_tokens.json` (gitignored).
+
 ## ⚙️ Maintainer Instructions for AI & Contributors
 
 > [!IMPORTANT]
