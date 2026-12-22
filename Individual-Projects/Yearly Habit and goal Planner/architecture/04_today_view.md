@@ -37,3 +37,6 @@ Score gauge = done / planned across today's habits, today's tasks and side quest
 
 ## Greeting
 The hero says "Good morning/afternoon/evening" plus the person's first name when it is known. In the cloud app the name comes from their Google account (`given_name`, carried in the session token as `name`). With no name (local app, or Google gave none) it says just the greeting. No name is ever hard-coded.
+
+## Depth (Focus dashboard)
+Cards are layered glass: `backdrop-filter: blur(28px) saturate(1.4)`, a top-lit edge, a contact shadow plus a wide ambient shadow, and the right rail sits one tier higher. `web/tilt.js` tilts the hovered card by at most about 2.6° (1.2° on wide cards) with a mouse only; it does nothing on touch or with `prefers-reduced-motion`. The page background carries a few large soft glows so the glass has something to refract.

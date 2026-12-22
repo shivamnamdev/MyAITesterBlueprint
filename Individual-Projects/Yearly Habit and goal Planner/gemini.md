@@ -131,6 +131,8 @@
   `{"source": "apple-health", "updated_at": "ISO", "steps": 8421, "sleep_h": 7.2, "move_min": 34, "active_kcal": 410, "resting_hr": 58, "hrv_ms": 62.5, "weight_kg": 71.3, "mindful_min": 10}` (every metric optional; ranges in `tools/device_ingest.py`).
   Today shows `vitals.days[d].sleep` / `.move` when set, otherwise `device.sleep_h` / `device.move_min`, marked "from device".
 - **Device tokens are NOT in the planner document** (so `/api/data` can never leak them). Cloud: Redis `habit-planner:devtok:<sha256>` = user id (empty = revoked) and `habit-planner:devtoks:<uid>` = JSON list of `{id, label, hash, created}`. Local: `data/device_tokens.json` with the same two maps. Only the SHA-256 of a token is stored; the token (`nap_` + 43 url-safe chars) is shown once.
+- **Dashboard choice (SOP 14).** `vitals.prefs` is optional and written only through `POST /api/vitals {"prefs": {...}}` (validated in `tools/dashboard_prefs.py`):
+  `{"dashboard": "classic|focus|tiles|custom", "custom_dashboard": {"name": "My dashboard", "html": "<!doctype html>…"}, "tiles": [{"id": "t1", "type": "bar", "source": "habit", "param": "Make the bed", "size": "m", "range": "14", "title": "optional", "hidden": true}]}` (`tiles` = SOP 14c, max 24, validated field by field). `html` is capped at 100 KB and is only ever shown in a sandboxed iframe (SOP 14b). `custom_dashboard: null` removes it and a selected `custom` falls back to `classic`. Absent = `classic`. The browser keeps a copy in `localStorage.nap_dash` for first paint; the account value wins on load.
 
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.
@@ -145,3 +147,4 @@
 - `2026-12-18`: Everything addable in the app (SOP 07): Week/Month show a Start-month card when there is no month, `+ Add month` for any month 2020-2035 (a month with nothing earlier starts empty), a `+` on every calendar day for daily tasks, empty-state `+ Add Habit`. Server now rejects a daily task dated outside its month and a weekly task whose week is not `WEEK 1..5`/`OTHERS`.
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.
+- `2026-12-22`: Added `vitals.prefs` (dashboard choice and one custom dashboard, SOP 14/14b). Additive, no migration.

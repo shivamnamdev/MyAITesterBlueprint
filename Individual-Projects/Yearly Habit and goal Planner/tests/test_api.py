@@ -190,6 +190,47 @@ class DayDataTests(ApiCase):
         self.assertEqual(d["vitals"]["life_wheel"], {"Body": 10, "Mind": 1})
         self.assertEqual(len(d["vitals"]["days"]["2026-12-17"]["top3"]), 3)
 
+    def test_dashboard_choice_is_saved_and_validated(self):
+        code, _ = self.post("/api/vitals", {"prefs": {"dashboard": "focus"}})
+        self.assertEqual(code, 200)
+        self.assertEqual(self.data()["vitals"]["prefs"]["dashboard"], "focus")
+        self.assert_rejected("/api/vitals", {"prefs": {"dashboard": "nope"}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": "focus"}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"dashboard": "custom"}}, 400)  # nothing uploaded yet
+
+    def test_custom_dashboard_limits_and_fallback(self):
+        html = "<!doctype html><p>mine</p>"
+        self.post("/api/vitals", {"prefs": {"custom_dashboard": {"name": "  Mine  ", "html": html}, "dashboard": "custom"}})
+        prefs = self.data()["vitals"]["prefs"]
+        self.assertEqual(prefs["dashboard"], "custom")
+        self.assertEqual(prefs["custom_dashboard"], {"name": "Mine", "html": html})
+        self.assert_rejected("/api/vitals", {"prefs": {"custom_dashboard": {"html": "x" * 100_001}}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"custom_dashboard": {"html": 5}}}, 400)
+        self.post("/api/vitals", {"prefs": {"custom_dashboard": None}})
+        prefs = self.data()["vitals"]["prefs"]
+        self.assertNotIn("custom_dashboard", prefs)
+        self.assertEqual(prefs["dashboard"], "classic")
+
+    def test_tiles_are_validated_and_saved(self):
+        tiles = [{"id": "a1", "type": "bar", "source": "habit", "param": " Make the bed ", "size": "m", "range": "14", "title": "Bed"},
+                 {"id": "b_2", "type": "kpi", "source": "streaks", "size": "s", "range": "7"}]
+        code, _ = self.post("/api/vitals", {"prefs": {"tiles": tiles, "dashboard": "tiles"}})
+        self.assertEqual(code, 200)
+        saved = self.data()["vitals"]["prefs"]
+        self.assertEqual(saved["dashboard"], "tiles")
+        self.assertEqual(saved["tiles"][0]["param"], "Make the bed")
+        bad = dict(tiles[1])
+        for change in ({"type": "pie"}, {"source": "secrets"}, {"size": "xl"}, {"range": "999"}, {"id": "a b"}, {"id": "a1"}):
+            self.assert_rejected("/api/vitals", {"prefs": {"tiles": [tiles[0], {**bad, **change}]}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"tiles": [{"id": "h", "type": "kpi", "source": "habit", "size": "s", "range": "7"}]}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"tiles": [{**bad, "id": f"t{i}"} for i in range(25)]}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"tiles": "nope"}}, 400)
+        self.assert_rejected("/api/vitals", {"prefs": {"tiles": [{**bad, "hidden": "yes"}]}}, 400)
+        self.post("/api/vitals", {"prefs": {"tiles": [{**bad, "hidden": True}, {**bad, "id": "c3", "hidden": False}]}})
+        got = self.data()["vitals"]["prefs"]["tiles"]
+        self.assertTrue(got[0]["hidden"])
+        self.assertNotIn("hidden", got[1])
+
     def test_word_and_wheel_are_kept_per_year(self):
         self.post("/api/vitals", {"year": 2026, "word_of_year": "FOCUS", "life_wheel": {"Body": 7}})
         self.post("/api/vitals", {"year": 2027, "word_of_year": "BOLD", "life_wheel": {"Body": 3}})

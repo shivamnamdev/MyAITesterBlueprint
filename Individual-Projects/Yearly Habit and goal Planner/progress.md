@@ -118,3 +118,5 @@
 - Browser check (scratch copy, server slowed to 1.5 s per save): a click changed the cell within 30 ms; three rapid clicks sent three ordered saves and the screen matched the server afterwards; a forced server error rolled the cell back with a message.
 - Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
 - 2026-12-22: Today dashboards (SOP 14): **Classic** (the original grid, default) and **Focus** (the restyle), chosen from the 🎨 menu per browser; `nap_dash` in localStorage, page reloads on switch. Cause of the change: the Focus page structure had slipped into `index.html` in the BYOD commit ahead of its script; Classic now flattens it back.
+- 2026-12-22: Depth styling + tilt (SOP 04), dashboard choice saved to account and bring-your-own dashboard in a sandboxed iframe (SOP 14/14b).
+- 2026-12-22: My tiles dashboard: user-built number/line/bar/ring/list tiles from habits, tasks and vitals (SOP 14c).
