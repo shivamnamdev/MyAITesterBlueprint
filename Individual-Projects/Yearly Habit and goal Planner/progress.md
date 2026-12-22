@@ -95,3 +95,9 @@
 ## Tutorial re-rendered with the day popup (2026-12-22)
 - Added Dec 2025 to the sample planner and a "day-popup" scene (summary, detail, same day in earlier years); the Year scene now matches the per-year layout. 24 scenes, about 4.8 min.
 - Found while recording: in the long day popup the close button scrolled out of reach. The popup header is now sticky.
+
+## Performance: function region (2026-12-22)
+- Symptom: every click felt slow on the deployed app.
+- Finding: Upstash answers in ~16 ms from India but the Vercel function ran in `iad1` (US East, the default), so each request paid two transatlantic database round trips (load + save) before replying.
+- Fix: `"regions": ["bom1"]` in `vercel.json` to run the function next to the database. Verify with the `x-vercel-id` header on `/api/health` (should read `bom1::bom1::…`).
+- Not done yet: optimistic UI (update the screen before the server replies) and sending only changed data instead of the full planner on each action.
