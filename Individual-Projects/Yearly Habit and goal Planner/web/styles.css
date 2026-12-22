@@ -815,3 +815,22 @@ body.auth-locked > :not(#authOverlay):not(script) { display: none !important; }
 #view-matrix.is-empty .month-row-2, #view-matrix.is-empty .month-tabs, #view-matrix.is-empty .month-slider { display: none; }
 #view-week.is-empty .excel-week-layout { grid-template-columns: minmax(0, 520px); }
 #view-week.is-empty .excel-week-layout > .bento:not(#weeklySummaryCard) { display: none; }
+
+/* Month matrix: daily percentage bars and per-habit rate bars (SOP 07) */
+.daily-progress { padding: 14px 16px 10px; overflow-x: auto; }
+.dp-title { font-size: 10px; letter-spacing: .12em; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 8px; }
+.dp-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(26px, 1fr)); gap: 6px; min-width: calc(var(--n) * 32px); align-items: end; }
+.dp-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 140px; border-radius: 6px; }
+.dp-col .dp-bar { width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; min-height: 2px; background: var(--accent); transition: height .25s ease; }
+.dp-bar.good { background: #3f8f6b; } .dp-bar.mid { background: #d9a53a; } .dp-bar.low { background: #cf6a5f; }
+.dp-col .dp-pct { margin-top: 6px; font-size: 9.5px; font-weight: 800; color: var(--text-muted); }
+.dp-col.is-today .dp-pct { color: var(--text-primary); }
+.dp-col.is-today { background: rgba(0,0,0,.05); outline: 1px solid var(--border); }
+.col-rate { white-space: nowrap; }
+.rate-bar { display: inline-block; vertical-align: middle; width: 56px; height: 8px; border-radius: 99px; background: rgba(0,0,0,.08); overflow: hidden; margin-right: 8px; }
+.rate-bar i { display: block; height: 100%; border-radius: 99px; background: #cf6a5f; }
+.rate-bar.good i { background: #3f8f6b; } .rate-bar.mid i { background: #d9a53a; }
+@media (prefers-reduced-motion: reduce) { .dp-col .dp-bar { transition: none; } }
+
+.habit-table th.col-rate, .habit-table td.col-rate { position: sticky; right: 0; background: var(--bg-card); z-index: 2; padding: 6px 10px; box-shadow: -6px 0 8px -6px rgba(0,0,0,.35); }
+.dp-col.is-future .dp-pct { opacity: .5; }
