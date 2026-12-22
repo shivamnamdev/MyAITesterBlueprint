@@ -24,6 +24,8 @@ import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
+import device_ingest  # noqa: E402
+import device_tokens  # noqa: E402
 import store as storemod  # noqa: E402
 import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
@@ -32,6 +34,13 @@ load_env()  # .env is optional and never overrides real environment variables
 
 DATA_LOCK = threading.Lock()
 _REQUEST = threading.local()  # holds the store for the request being handled
+MAX_INGEST_BYTES = 8192
+
+
+def device_token_store() -> "device_tokens.DeviceTokens":
+    if cloud_mode():
+        return device_tokens.DeviceTokens(device_tokens.UpstashBackend())
+    return device_tokens.DeviceTokens(device_tokens.FileBackend(DATA_FILE.parent / "device_tokens.json"))
 
 
 def cloud_mode() -> bool:
@@ -163,6 +172,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
     def _bind_store(self) -> bool:
         """Pick the store for this request. In cloud mode that needs a valid session; False = already answered."""
         _REQUEST.store = None
+        _REQUEST.user_id = "local"
         if not cloud_mode():
             return True
         try:
@@ -170,6 +180,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
             token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
             claims = sessionmod.verify_token(token)  # the user id comes only from here
             _REQUEST.store = storemod.UpstashStore(claims["sub"])
+            _REQUEST.user_id = claims["sub"]
             return True
         except storemod.AuthError as err:
             self._send_json(401, {"error": str(err), "auth": "required"})
@@ -216,6 +227,12 @@ class PlannerHandler(BaseHTTPRequestHandler):
             self._send_json(200, data)
             return
 
+        if parsed.path == "/api/devices":
+            if not self._bind_store():
+                return
+            self._send_json(200, {"tokens": device_token_store().list(_REQUEST.user_id)})
+            return
+
         if parsed.path == "/api/health":
             self._send_json(200, {"status": "ok", "time": now_iso()})
             return
@@ -251,10 +268,61 @@ class PlannerHandler(BaseHTTPRequestHandler):
         storemod.remember_email(who["email"], uid)
         self._send_json(200, {"token": token, "email": who["email"], "name": who["name"], "expires_at": exp})
 
+    def _devices_post(self, path: str, body: dict[str, Any]) -> None:
+        """Create / revoke a personal device token (signed-in user only; never touches planner data)."""
+        tokens = device_token_store()
+        uid = _REQUEST.user_id
+        if path == "/api/devices/create":
+            try:
+                token, row = tokens.create(uid, body.get("label"))
+            except ValueError as err:
+                self._send_json(400, {"error": str(err)})
+                return
+            self._send_json(200, {"ok": True, "token": token, **row})
+            return
+        if tokens.revoke(uid, str(body.get("id") or "")):
+            self._send_json(200, {"ok": True})
+        else:
+            self._send_json(404, {"error": "Token not found"})
+
+    def _ingest(self) -> None:
+        """Device push (SOP 13). Authenticated by a personal device token, answers with no planner data."""
+        auth = self.headers.get("Authorization", "")
+        token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        uid = device_token_store().resolve(token)
+        if not uid:
+            self._send_json(401, {"error": "Invalid or revoked device token"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length > MAX_INGEST_BYTES:
+            self._send_json(413, {"error": f"Body too large (max {MAX_INGEST_BYTES} bytes)"})
+            return
+        try:
+            body = self._read_json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._send_json(400, {"error": "Invalid JSON"})
+            return
+        _REQUEST.store = storemod.UpstashStore(uid) if cloud_mode() else None
+        with DATA_LOCK:
+            data = load_data()
+            try:
+                result = device_ingest.apply(data, body, dt.date.today(), now_iso())
+            except ValueError as err:
+                self._send_json(400, {"error": str(err)})
+                return
+            save_data(data)
+        self._send_json(200, {"ok": True, **result})
+
     def _handle_post(self) -> None:
         parsed = urlparse(self.path)
         if parsed.path == "/api/auth/google" and cloud_mode():
             self._google_sign_in()
+            return
+        if parsed.path == "/api/ingest":
+            self._ingest()
             return
         if not self._bind_store():
             return
@@ -262,6 +330,10 @@ class PlannerHandler(BaseHTTPRequestHandler):
             body = self._read_json()
         except json.JSONDecodeError:
             self._send_json(400, {"error": "Invalid JSON"})
+            return
+
+        if parsed.path in ("/api/devices/create", "/api/devices/revoke"):
+            self._devices_post(parsed.path, body)
             return
 
         with DATA_LOCK:

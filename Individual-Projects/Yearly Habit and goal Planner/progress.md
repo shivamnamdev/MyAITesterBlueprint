@@ -102,6 +102,12 @@
 - Fix: `"regions": ["bom1"]` in `vercel.json` to run the function next to the database. Verify with the `x-vercel-id` header on `/api/health` (should read `bom1::bom1::…`).
 - Not done yet: optimistic UI (update the screen before the server replies) and sending only changed data instead of the full planner on each action.
 
+## BYOD phase 0: device ingest into Today (2026-12-22, SOP 13)
+- `POST /api/ingest` with a personal device key (`nap_…`, hashed at rest, outside the planner document) writes steps, sleep_h, move_min, active_kcal, resting_hr, hrv_ms, weight_kg, mindful_min into `vitals.days[date].device`. Manual values are never overwritten; Today shows the typed value, else the device value with a "from device" badge.
+- `GET /api/devices`, `POST /api/devices/create|revoke` (signed-in user only). Max 5 keys, shown once, revocable. Body cap 8 KB; dates must be within 14 days back and at most tomorrow.
+- UI: Device card on Today (full-width row) and a "Connect a device" modal (`web/devices.js`) with a curl and iOS Shortcut recipe.
+- Tests: `tests/test_device_ingest.py` (13: validation, token store, local API, cloud isolation between users, session token ≠ device token). Checked in headless Chrome on a scratch copy: empty card, push, tiles, sleep/move fallback, typed value wins, key shown once.
+- Not done (later phases): Capacitor app with HealthKit / Health Connect, widgets, Fitbit/Garmin/Oura OAuth, rate limiting per key, device data in the Year day popup, a "last synced" warning when a device goes quiet.
 ## Instant clicks (2026-12-22, SOP 12)
 - Toggles (habit day, task, weekly/monthly task, side quest, goal step/status) now update the screen first and save in the background.
 - `api()` queues every non-GET request so saves reach the server one at a time (it rejects a save whose version moved).

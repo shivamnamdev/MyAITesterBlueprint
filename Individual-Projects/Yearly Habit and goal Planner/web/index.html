@@ -39,8 +39,24 @@
     <!-- ==================== VIEW 1: TODAY (rendered by today.js) ==================== -->
     <section id="view-today" class="view active">
       <div class="nm-banner" id="todayNewMonth" hidden></div>
+      <!-- Dashboard: main column + right rail, then the rest of the day's cards. SOP 04. -->
       <div class="t-grid">
-        <div class="t-card" id="todayHero"></div>
+        <div class="t-main">
+          <div class="t-card" id="todayHero"></div>
+          <div class="t-card" id="todayTiles"></div>
+          <div class="t-card" id="todaySleep"></div>
+          <div class="t-card" id="todayStreaks"></div>
+          <div class="t-card" id="todayPlanCard">
+            <div id="todayPlan"></div>
+            <input class="t-input" id="inlineTaskAdd" data-enter="task-add" placeholder="Add to today: lunch with Sam 1pm" />
+          </div>
+        </div>
+        <aside class="t-rail">
+          <div class="t-card" id="todayScore"></div>
+          <div class="t-card" id="todayHabits"></div>
+        </aside>
+      </div>
+      <div class="t-more">
         <div class="t-card" id="todayClear">
           <div class="t-head">
             <span class="t-icon" id="clearIcon"></span>
@@ -57,18 +73,12 @@
           </div>
         </div>
         <div class="t-card" id="todayTop3"></div>
-        <div class="t-card" id="todayPlanCard">
-          <div id="todayPlan"></div>
-          <input class="t-input" id="inlineTaskAdd" data-enter="task-add" placeholder="Add to today: lunch with Sam 1pm" />
-        </div>
         <div class="t-card" id="todayWater"></div>
-        <div class="t-card" id="todaySleep"></div>
         <div class="t-card" id="todayMove"></div>
-        <div class="t-card" id="todayHabits"></div>
+        <div class="t-card" id="todayDevice"></div>
         <div class="t-card" id="todayReading"></div>
         <div class="t-card" id="todayCheckin"></div>
         <div class="t-card" id="todayList"></div>
-        <div class="t-card" id="todayStreaks"></div>
         <div class="t-card" id="todayLine"></div>
         <div class="t-card" id="todayYear"></div>
         <div class="t-card" id="todayQuests"></div>
@@ -178,6 +188,7 @@
   <script src="/app.js"></script>
   <script src="/remove.js"></script>
   <script src="/today.js"></script>
+  <script src="/devices.js"></script>
   <script src="/new_month.js"></script>
   <script src="/month_view.js"></script>
 </body>

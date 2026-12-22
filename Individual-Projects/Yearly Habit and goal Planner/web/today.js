@@ -106,6 +106,37 @@
     energy: ["Empty", "Low", "Steady", "High", "Full"],
   };
 
+  // Device numbers (SOP 13): vitals.days[d].device = { steps, sleep_h, move_min, ... }.
+  const DEVICE_FOR = { sleep: "sleep_h", move: "move_min" };
+  const deviceOf = (raw) => (raw && typeof raw.device === "object" && raw.device) || {};
+  function effective(raw, k) {
+    if (raw[k] != null) return raw[k];
+    const v = deviceOf(raw)[DEVICE_FOR[k]];
+    return typeof v === "number" ? v : null;
+  }
+  const fromDevice = (raw, k) => (raw[k] == null && effective(raw, k) != null ? `<span class="t-from-device">from device</span>` : "");
+
+  const DEVICE_TILES = [
+    ["steps", "Steps", (v) => v.toLocaleString()], ["resting_hr", "Resting HR", (v) => `${v} bpm`],
+    ["hrv_ms", "HRV", (v) => `${v} ms`], ["active_kcal", "Active", (v) => `${v} kcal`],
+    ["weight_kg", "Weight", (v) => `${v} kg`], ["mindful_min", "Mindful", (v) => `${v} min`],
+    ["sleep_h", "Slept", (v) => `${v} h`], ["move_min", "Moved", (v) => `${v} min`],
+  ];
+  function agoText(isoStr) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(isoStr).getTime()) / 60000));
+    if (!Number.isFinite(mins)) return "";
+    return mins < 2 ? "just now" : mins < 90 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`;
+  }
+  function renderDevice(raw) {
+    const dev = deviceOf(raw);
+    const tiles = DEVICE_TILES.filter(([k]) => typeof dev[k] === "number");
+    const right = tiles.length ? `${esc(dev.source || "device")} · ${agoText(dev.updated_at)}` : "";
+    card("#todayDevice", "move", "DEVICE", right, `
+      ${tiles.length ? `<div class="t-dev-grid">${tiles.map(([k, label, fmt]) => `<div class="t-dev-tile"><b>${fmt(dev[k])}</b><span>${label}</span></div>`).join("")}</div>`
+        : `<div class="t-empty">Nothing from a phone or watch yet. Connect one and today's steps, sleep and heart rate show up here.</div>`}
+      <button class="t-btn ${tiles.length ? "ghost" : "hot"}" data-act="device-connect" style="margin-top:10px">${tiles.length ? "Manage devices" : "Connect a device"}</button>`);
+  }
+
   function render() {
     const c = ctx();
     const { now, date, month, raw, habits, tasks, dayIdx } = c;
@@ -188,16 +219,17 @@
         </div>
       </div>`);
 
-    // Sleep
+    // Sleep (typed value wins; otherwise what a connected device sent, SOP 13)
+    const sleepNow = effective(raw, "sleep");
     const nights = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(now, i - 6);
-      return { d, h: (((state.data.vitals || {}).days || {})[iso(d)] || {}).sleep ?? null };
+      return { d, h: effective(((state.data.vitals || {}).days || {})[iso(d)] || {}, "sleep") };
     });
     const logged = nights.filter((n) => n.h != null);
     const avg = logged.length ? `7 night avg ${(logged.reduce((s, n) => s + n.h, 0) / logged.length).toFixed(1)}h` : "no nights logged";
     card("#todaySleep", "moon", "SLEEP", avg, `
       <div class="t-split">
-        <div class="t-num xl">${raw.sleep ?? "—"}<small>h</small></div>
+        <div class="t-num xl">${sleepNow ?? "—"}<small>h</small></div>${fromDevice(raw, "sleep")}
         <div class="t-pm">
           <button data-act="vital" data-k="sleep" data-d="-0.5">−</button>
           <button class="hot" data-act="vital" data-k="sleep" data-d="0.5">+</button>
@@ -212,8 +244,8 @@
       </div>`);
 
     // Move
-    const move = raw.move ?? 0;
-    card("#todayMove", "move", "MOVE", "goal 30 min", `
+    const move = effective(raw, "move") ?? 0;
+    card("#todayMove", "move", "MOVE", "goal 30 min", `${fromDevice(raw, "move")}
       <div class="t-move">
         ${ring(pct(move, 30), 130, move, "min")}
         <div class="t-move-btns">
@@ -222,6 +254,8 @@
           <button class="t-btn ghost" data-act="vital" data-k="move" data-d="-5">Undo</button>
         </div>
       </div>`);
+
+    renderDevice(raw);
 
     // Habits
     card("#todayHabits", "loop", "HABITS", `${hDone}/${habits.length} today`, `
@@ -337,8 +371,9 @@
     "quest": (el) => post("/api/quest/toggle", { quest_id: el.dataset.id, date: todayIso() }),
     "level": (el) => vital({ [el.dataset.k]: el.dataset.v }),
     "open-year": () => switchView("year"),
+    "device-connect": () => openDeviceModal(),
     "vital": (el) => {
-      const k = el.dataset.k, d = Number(el.dataset.d), cur = ctx().raw[k];
+      const k = el.dataset.k, d = Number(el.dataset.d), cur = effective(ctx().raw, k);
       // First tap on an unlogged night starts at a sensible 7h instead of 0.5h.
       const next = k === "sleep" && cur == null ? 7 : (cur ?? 0) + d;
       vital({ [k]: Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], next)) });
