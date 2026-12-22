@@ -35,7 +35,16 @@ function escapeHtml(s) {
     .replaceAll('"', "&quot;");
 }
 
-async function api(url, method = "GET", body = null) {
+// Saves must reach the server one at a time, in click order: it refuses a save whose version moved (SOP 12).
+let postTail = Promise.resolve();
+function api(url, method = "GET", body = null) {
+  if (method === "GET") return rawApi(url, method, body);
+  const run = postTail.then(() => rawApi(url, method, body));
+  postTail = run.catch(() => {});
+  return run;
+}
+
+async function rawApi(url, method = "GET", body = null) {
   const opts = { method, headers: { ...(window.Auth ? Auth.header() : {}) } };
   if (body) {
     opts.headers["Content-Type"] = "application/json";
@@ -56,6 +65,46 @@ async function api(url, method = "GET", body = null) {
   if (!res.ok) throw new Error(json.error || "Request failed");
   return json;
 }
+
+/* Instant clicks (SOP 12): toggles change the screen first, the save follows in the background. */
+const inflight = { n: 0, error: null, last: null };
+const contentOf = (d) => { const { meta, ...rest } = d || {}; return JSON.stringify(rest); };
+
+async function settle() {
+  const { error, last } = inflight;
+  inflight.error = null;
+  inflight.last = null;
+  if (error) {
+    showToast(`${String(error.message).replace(/\.?$/, ".")} The planner was reloaded from your saved data.`);
+    try { state.data = await api("/api/data"); } catch { /* still offline: keep what is on screen */ }
+    renderAll();
+  } else if (last) {
+    const changed = contentOf(last) !== contentOf(state.data);
+    state.data = last;
+    if (changed) renderAll();
+  }
+}
+
+async function act(path, body) {
+  if (!(window.Optimistic && Optimistic.apply(state.data, path, body))) {
+    const res = await api(path, "POST", body); // not a plain toggle: wait for the server as before
+    state.data = res.data;
+    renderAll();
+    return res;
+  }
+  renderAll();
+  inflight.n++;
+  try {
+    const res = await api(path, "POST", body);
+    inflight.last = res.data;
+    return res;
+  } catch (err) {
+    inflight.error = inflight.error || err;
+  } finally {
+    if (--inflight.n === 0) await settle();
+  }
+}
+window.act = act;
 
 // Most buttons call api() from an async handler; show the failure instead of doing nothing.
 window.addEventListener("unhandledrejection", (e) => {
@@ -202,11 +251,7 @@ function renderWeek() {
   }).join("");
 }
 
-window.toggleWeeklyTask = async (mid, wk, tid) => {
-  const res = await api("/api/weekly_task/toggle", "POST", { month_id: mid, week_key: wk, task_id: tid });
-  state.data = res.data;
-  renderAll();
-};
+window.toggleWeeklyTask = (mid, wk, tid) => act("/api/weekly_task/toggle", { month_id: mid, week_key: wk, task_id: tid });
 
 window.addWeeklyTask = async (mid, wk, inputEl) => {
   const title = inputEl.value.trim();
@@ -631,11 +676,7 @@ function renderMatrix() {
   setMonthSub(state.monthSub || "calendar", false);
 }
 
-window.toggleMonthlyTask = async (mid, tid) => {
-  const res = await api("/api/monthly_task/toggle", "POST", { month_id: mid, task_id: tid });
-  state.data = res.data;
-  renderAll();
-};
+window.toggleMonthlyTask = (mid, tid) => act("/api/monthly_task/toggle", { month_id: mid, task_id: tid });
 
 window.addMonthlyTask = async (mid, inputEl) => {
   const title = inputEl.value.trim();
@@ -678,38 +719,22 @@ function renderGoals() {
 }
 
 /* ==================== ACTIONS & MODALS ==================== */
-window.toggleHabit = async (monthId, habitId, dayIndex) => {
-  const res = await api("/api/habit/toggle", "POST", { month_id: monthId, habit_id: habitId, day_index: dayIndex });
-  state.data = res.data;
-  renderAll();
-};
+window.toggleHabit = (monthId, habitId, dayIndex) => act("/api/habit/toggle", { month_id: monthId, habit_id: habitId, day_index: dayIndex });
 
-window.toggleTask = async (monthId, date, taskId) => {
-  const res = await api("/api/task/toggle", "POST", { month_id: monthId, date, task_id: taskId });
-  state.data = res.data;
-  renderAll();
-};
+window.toggleTask = (monthId, date, taskId) => act("/api/task/toggle", { month_id: monthId, date, task_id: taskId });
 
 window.toggleQuest = async (questId) => {
-  const res = await api("/api/quest/toggle", "POST", { quest_id: questId, date: todayIso() });
-  state.data = res.data;
   showToast("Quest updated");
-  renderAll();
+  return act("/api/quest/toggle", { quest_id: questId, date: todayIso() });
 };
 
-window.toggleGoalStep = async (goalId, stepId) => {
-  const res = await api("/api/goal/update", "POST", { goal_id: goalId, toggle_step_id: stepId });
-  state.data = res.data;
-  renderAll();
-};
+window.toggleGoalStep = (goalId, stepId) => act("/api/goal/update", { goal_id: goalId, toggle_step_id: stepId });
 
 window.cycleGoalStatus = async (goalId) => {
   const order = ["✕ Not Started", "○ In Progress", "✓ Achieved"];
   const g = state.data.goals.find((x) => x.id === goalId);
   const next = order[(order.indexOf(g.status) + 1) % order.length];
-  const res = await api("/api/goal/update", "POST", { goal_id: goalId, status: next });
-  state.data = res.data;
-  renderAll();
+  return act("/api/goal/update", { goal_id: goalId, status: next });
 };
 
 function openModal(title, html) {

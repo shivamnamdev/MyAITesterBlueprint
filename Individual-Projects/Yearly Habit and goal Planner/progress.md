@@ -101,3 +101,11 @@
 - Finding: Upstash answers in ~16 ms from India but the Vercel function ran in `iad1` (US East, the default), so each request paid two transatlantic database round trips (load + save) before replying.
 - Fix: `"regions": ["bom1"]` in `vercel.json` to run the function next to the database. Verify with the `x-vercel-id` header on `/api/health` (should read `bom1::bom1::…`).
 - Not done yet: optimistic UI (update the screen before the server replies) and sending only changed data instead of the full planner on each action.
+
+## Instant clicks (2026-12-22, SOP 12)
+- Toggles (habit day, task, weekly/monthly task, side quest, goal step/status) now update the screen first and save in the background.
+- `api()` queues every non-GET request so saves reach the server one at a time (it rejects a save whose version moved).
+- On failure the app shows the error and reloads `/api/data`.
+- New: `web/optimistic.js`, `tests/optimistic.test.js`, `tests/test_optimistic_parity.py` (JS result must equal the real server's result for every covered path). Suite: 136 tests OK.
+- Browser check (scratch copy, server slowed to 1.5 s per save): a click changed the cell within 30 ms; three rapid clicks sent three ordered saves and the screen matched the server afterwards; a forced server error rolled the cell back with a message.
+- Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
