@@ -137,6 +137,73 @@
       <button class="t-btn ${tiles.length ? "ghost" : "hot"}" data-act="device-connect" style="margin-top:10px">${tiles.length ? "Manage devices" : "Connect a device"}</button>`);
   }
 
+  // View state that survives re-renders (not saved to the server).
+  let sleepDays = 7;
+  let planOpenOnly = false;
+
+  // Smooth curve through points (Catmull-Rom converted to cubic Béziers).
+  function smooth(pts, lo, hi) {
+    const f = (n) => n.toFixed(1), cl = (v) => Math.min(hi, Math.max(lo, v));
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, cl(p1[1] + (p2[1] - p0[1]) / 6)];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, cl(p2[1] - (p3[1] - p1[1]) / 6)];
+      d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d;
+  }
+
+  // Sleep area chart. Only nights that were logged are drawn; a gap stays a gap.
+  function sleepChart(nights) {
+    const W = 560, H = 210, L = 36, R = 12, T = 30, B = 28, base = H - B;
+    const vals = nights.filter((n) => n.h != null).map((n) => n.h);
+    if (!vals.length) return `<div class="t-chart-empty">Log last night's sleep and the curve starts here.</div>`;
+    const yMax = Math.max(12, Math.ceil(Math.max(...vals)));
+    const x = (i) => L + (nights.length === 1 ? 0 : (i * (W - L - R)) / (nights.length - 1));
+    const y = (h) => T + (1 - h / yMax) * (base - T);
+    const runs = [];
+    nights.forEach((n, i) => {
+      if (n.h == null) return;
+      const last = runs[runs.length - 1];
+      if (last && last.end === i - 1) { last.pts.push([x(i), y(n.h)]); last.end = i; } else runs.push({ pts: [[x(i), y(n.h)]], end: i });
+    });
+    const paths = runs.filter((r) => r.pts.length > 1).map((r) => {
+      const d = smooth(r.pts, T, base), a = r.pts[0], b = r.pts[r.pts.length - 1];
+      return `<path d="${d} L${b[0].toFixed(1)} ${base} L${a[0].toFixed(1)} ${base} Z" fill="url(#tSleepFill)"/><path d="${d}" class="t-line-path"/>`;
+    }).join("");
+    let peak = -1;
+    nights.forEach((n, i) => { if (n.h != null && (peak < 0 || n.h > nights[peak].h)) peak = i; });
+    const dots = nights.map((n, i) => n.h == null ? "" :
+      `<circle cx="${x(i).toFixed(1)}" cy="${y(n.h).toFixed(1)}" r="${i === nights.length - 1 ? 5 : 3}" class="t-pt ${i === nights.length - 1 ? "now" : ""}"><title>${n.h}h</title></circle>`).join("");
+    const px = x(peak), py = y(nights[peak].h);
+    const bx = Math.min(W - 24, Math.max(L + 4, px));
+    const bubble = `<g class="t-peak"><rect x="${(bx - 22).toFixed(1)}" y="${(py - 30).toFixed(1)}" width="44" height="20" rx="7"/><text x="${bx.toFixed(1)}" y="${(py - 16).toFixed(1)}" text-anchor="middle">${nights[peak].h}h</text></g>`;
+    const grid = [0, 4, 8, 12, 16].filter((t) => t <= yMax).map((t) =>
+      `<line x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" class="t-grid-line"/><text x="${L - 8}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" class="t-axis">${t ? t + "h" : "0"}</text>`).join("");
+    const step = nights.length > 8 ? 2 : 1;
+    const xl = nights.map((n, i) => (nights.length - 1 - i) % step ? "" :
+      `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="t-axis">${step > 1 ? `${n.d.getMonth() + 1}/${n.d.getDate()}` : n.d.toLocaleString("en-US", { weekday: "short" })}</text>`).join("");
+    return `<svg class="t-area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours slept, last ${nights.length} nights">
+      <defs><linearGradient id="tSleepFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>
+      ${grid}${paths}${bubble}${dots}${xl}</svg>`;
+  }
+
+  // 270° gauge. Each part is a coloured arc whose length is its share of everything planned today.
+  function gauge(parts, done, total) {
+    const S = 190, H = 168, r = 74, C = 2 * Math.PI * r, A = C * 0.75, cx = S / 2, cy = 94;
+    let acc = 0;
+    const arcs = total ? parts.filter((p) => p.d > 0).map((p) => {
+      const len = (A * p.d) / total, seg = `<circle cx="${cx}" cy="${cy}" r="${r}" class="t-g-seg" style="stroke:${p.c}" stroke-dasharray="${Math.max(len - 3, 0.5).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(acc + 1.5)).toFixed(1)}" transform="rotate(135 ${cx} ${cy})"/>`;
+      acc += len;
+      return seg;
+    }).join("") : "";
+    return `<div class="t-gauge" style="aspect-ratio:${S}/${H}">
+      <svg viewBox="0 0 ${S} ${H}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" class="t-g-track" stroke-dasharray="${A.toFixed(1)} ${C.toFixed(1)}" transform="rotate(135 ${cx} ${cy})"/>${arcs}</svg>
+      <div class="t-gauge-txt"><b>${pct(done, total)}<i>%</i></b><span>${total ? `${done} of ${total} done` : "nothing planned"}</span></div>
+    </div>`;
+  }
+
   function render() {
     const c = ctx();
     const { now, date, month, raw, habits, tasks, dayIdx } = c;
@@ -146,7 +213,6 @@
     // Hero
     const hDone = habits.filter((h) => h.days[dayIdx] === 1).length;
     const tDone = tasks.filter((t) => t.done).length;
-    const score = pct(hDone + tDone, habits.length + tasks.length);
     const hr = now.getHours();
     const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
     const y = now.getFullYear();
@@ -157,18 +223,18 @@
       : open.length ? `Next up: ${esc(open[0].title)}`
       : tasks.length ? "All of today's tasks are done."
       : "Nothing planned yet. Add your first task.";
+    const subtitle = [now.toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric" })]
+      .concat(month ? [`${open.length} task${open.length === 1 ? "" : "s"} due`, `${habits.length - hDone} habit${habits.length - hDone === 1 ? "" : "s"} to go`] : []).join(" · ");
     $("#todayHero").innerHTML = `
-      <div class="t-hero-top">
-        <div>
-          <div class="t-weekday">${now.toLocaleString("en-US", { weekday: "long" })}</div>
-          <div class="t-date">${now.toLocaleString("en-US", { month: "short" }).toUpperCase()} <span>${now.getDate()}</span></div>
-        </div>
-        ${ring(score, 132, score, "today", "%")}
+      <div class="t-hero-text">
+        <h1 class="t-greet">${greet}${window.Auth?.name ? `, ${escapeHtml(window.Auth.name)}` : ""}</h1>
+        <div class="t-sub">${subtitle}</div>
+        <div class="t-next">${next}</div>
       </div>
-      <div class="t-greet">${greet}${window.Auth?.name ? `, ${escapeHtml(window.Auth.name)}` : ""}.</div>
-      <div class="t-next">${next}</div>
-      <div class="t-hero-meta"><span>${daysLeft} day${daysLeft === 1 ? "" : "s"} to ${y + 1}</span><span>${now.toLocaleString("en-US", { month: "long", year: "numeric" })}</span></div>
-      <div class="t-bar"><i style="width:${pct(yearLen - daysLeft, yearLen)}%"></i></div>`;
+      <div class="t-kpis">
+        <div><span>Open tasks</span><b>${open.length}</b></div>
+        <div><span>Days to ${y + 1}</span><b>${daysLeft}</b></div>
+      </div>`;
 
     // Top 3
     const top = top3Items(c);
@@ -184,25 +250,24 @@
       </div>`);
 
     // Plan
-    const groups = { MORNING: [], AFTERNOON: [], EVENING: [], ANYTIME: [] };
-    tasks.map((t) => ({ t, at: parseTime(t.title) }))
+    const dayPart = (at) => (!at ? "Anytime" : at.mins < 720 ? "Morning" : at.mins < 1020 ? "Afternoon" : "Evening");
+    const planRows = tasks.map((t) => ({ t, at: parseTime(t.title) }))
       .sort((a, b) => (a.at ? a.at.mins : 1e9) - (b.at ? b.at.mins : 1e9))
-      .forEach((x) => {
-        const k = !x.at ? "ANYTIME" : x.at.mins < 720 ? "MORNING" : x.at.mins < 1020 ? "AFTERNOON" : "EVENING";
-        groups[k].push(x);
-      });
-    const planBody = Object.entries(groups).filter(([, l]) => l.length).map(([k, l]) => `
-      <div class="t-group">${k}</div>
-      ${l.map(({ t, at }) => `
-        <div class="t-plan-row ${t.done ? "is-done" : ""}">
-          <span class="t-time">${at ? at.label : ""}</span>
-          <span class="t-dot"></span>
-          <span class="t-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
-          <button class="t-x" data-act="task-delete" data-id="${esc(t.id)}" aria-label="Delete task">×</button>
-          ${chk(t.done, "task-toggle", `data-id="${esc(t.id)}"`)}
-        </div>`).join("")}`).join("");
-    card("#todayPlan", "clock", "TODAY'S PLAN", `${tDone} of ${tasks.length}`,
-      `<div class="t-scroll">${planBody || `<div class="t-empty">A clear day. Add something below, with a time if it has one.</div>`}</div>`);
+      .filter(({ t }) => !(planOpenOnly && t.done));
+    const planBody = planRows.map(({ t, at }) => `
+      <div class="t-plan-row ${t.done ? "is-done" : ""}">
+        <span class="t-ico g-${dayPart(at).toLowerCase()}">${ICON.clock}</span>
+        <span class="t-plan-main"><span class="t-title ${t.done ? "done" : ""}">${esc(t.title)}</span><small>${dayPart(at)}</small></span>
+        <span class="t-time">${at ? at.label : ""}</span>
+        <button class="t-x" data-act="task-delete" data-id="${esc(t.id)}" aria-label="Delete task">×</button>
+        ${chk(t.done, "task-toggle", `data-id="${esc(t.id)}"`)}
+      </div>`).join("");
+    const planEmpty = tasks.length ? "Everything open is done. Nice." : "A clear day. Add something below, with a time if it has one.";
+    card("#todayPlan", "clock", "TODAY'S PLAN", `
+      <span class="t-count">${tDone} of ${tasks.length}</span>
+      <button class="t-pill ${planOpenOnly ? "on" : ""}" data-act="plan-filter" aria-pressed="${planOpenOnly}">Open only</button>
+      <button class="t-pill hot" data-act="focus-add">+ Add</button>`,
+      `<div class="t-scroll">${planBody || `<div class="t-empty">${planEmpty}</div>`}</div>`);
 
     // Water
     const water = raw.water ?? 0;
@@ -221,27 +286,27 @@
 
     // Sleep (typed value wins; otherwise what a connected device sent, SOP 13)
     const sleepNow = effective(raw, "sleep");
-    const nights = Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(now, i - 6);
+    const nights = Array.from({ length: sleepDays }, (_, i) => {
+      const d = addDays(now, i - (sleepDays - 1));
       return { d, h: effective(((state.data.vitals || {}).days || {})[iso(d)] || {}, "sleep") };
     });
     const logged = nights.filter((n) => n.h != null);
-    const avg = logged.length ? `7 night avg ${(logged.reduce((s, n) => s + n.h, 0) / logged.length).toFixed(1)}h` : "no nights logged";
-    card("#todaySleep", "moon", "SLEEP", avg, `
+    const avg = logged.length ? `${sleepDays} night avg ${(logged.reduce((s, n) => s + n.h, 0) / logged.length).toFixed(1)}h` : "no nights logged";
+    card("#todaySleep", "moon", "SLEEP", `
+      <span class="t-seg" role="group" aria-label="Range">
+        ${[7, 14].map((n) => `<button class="${sleepDays === n ? "on" : ""}" data-act="sleep-range" data-n="${n}">${n}D</button>`).join("")}
+      </span>`, `
       <div class="t-split">
-        <div class="t-num xl">${sleepNow ?? "—"}<small>h</small></div>${fromDevice(raw, "sleep")}
+        <div>
+          <div class="t-num xl">${sleepNow ?? "—"}<small>h</small>${fromDevice(raw, "sleep")}</div>
+          <div class="t-sub-note">${avg}</div>
+        </div>
         <div class="t-pm">
-          <button data-act="vital" data-k="sleep" data-d="-0.5">−</button>
-          <button class="hot" data-act="vital" data-k="sleep" data-d="0.5">+</button>
+          <button data-act="vital" data-k="sleep" data-d="-0.5" aria-label="Less sleep">−</button>
+          <button class="hot" data-act="vital" data-k="sleep" data-d="0.5" aria-label="More sleep">+</button>
         </div>
       </div>
-      <div class="t-chart">
-        ${nights.map((n, i) => `
-          <div class="t-night ${i === 6 ? "now" : ""}" title="${n.h == null ? "Not logged" : n.h + "h"}">
-            <div><i style="height:${n.h == null ? 4 : Math.min(100, n.h * 10)}%"></i></div>
-            <span>${"SMTWTFS"[n.d.getDay()]}</span>
-          </div>`).join("")}
-      </div>`);
+      ${sleepChart(nights)}`);
 
     // Move
     const move = effective(raw, "move") ?? 0;
@@ -263,16 +328,15 @@
         ${habits.map((h) => {
           const done = h.days[dayIdx] === 1;
           const s = currentStreak(h.name, now);
-          const trail = Array.from({ length: 7 }, (_, k) => {
-            const d = addDays(now, k - 6), m = findMonth(iso(d).slice(0, 7));
-            const hh = m && m.habits.find((x) => x.name === h.name);
-            return `<i class="${hh && hh.days[d.getDate() - 1] === 1 ? "on" : ""} ${k === 6 ? "now" : ""}"></i>`;
-          }).join("");
+          const mDone = h.days.slice(0, dayIdx + 1).filter((v) => v === 1).length;
           return `
-            <div class="t-row">
+            <div class="t-row t-habit">
               ${chk(done, "habit-toggle", `data-id="${esc(h.id)}"`)}
-              <span class="t-title clip" title="${esc(h.name)}">${esc(h.name)}</span>
-              <span class="t-trail">${trail}</span>
+              <div class="t-hmain">
+                <span class="t-title clip" title="${esc(h.name)}">${esc(h.name)}</span>
+                <span class="t-hbar"><i style="width:${pct(mDone, dayIdx + 1)}%"></i></span>
+                <small>${mDone} of ${dayIdx + 1} days this month</small>
+              </div>
               <span class="t-days ${s ? "" : "zero"}">${s}d</span>
               <button class="t-x" data-act="habit-remove" data-id="${esc(h.id)}" aria-label="Remove habit">×</button>
             </div>`;
@@ -319,14 +383,13 @@
 
     // Streaks
     const best = habits.map((h) => ({ name: h.name, s: currentStreak(h.name, now) }))
-      .filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 3);
+      .filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 5);
     const reps = (state.data.months || []).reduce((a, m) => a + m.habits.reduce((b, h) => b + h.days.reduce((x, v) => x + v, 0), 0), 0);
-    card("#todayStreaks", "flame", "STREAKS", "live", `
-      <div class="t-num xl">${best[0] ? best[0].s : 0}<small> day${best[0] && best[0].s === 1 ? "" : "s"}</small></div>
-      <div class="t-streaks">
-        ${best.map((x) => `<div><span class="clip">${esc(x.name)}</span><b>${x.s}d</b></div>`).join("") || `<div class="t-empty">Tick a habit to start a chain.</div>`}
-      </div>
-      <div class="t-foot">${reps.toLocaleString("en-US")} habit reps all time</div>`);
+    card("#todayStreaks", "flame", "STREAKS", `${reps.toLocaleString("en-US")} reps all time`, `
+      <div class="t-sub-note">Longest running chains, in days</div>
+      <div class="t-rank">
+        ${best.map((x) => `<div class="t-rank-row"><span class="clip" title="${esc(x.name)}">${esc(x.name)}</span><i><u style="width:${pct(x.s, best[0].s)}%"></u></i><b>${x.s}d</b></div>`).join("") || `<div class="t-empty">Tick a habit to start a chain.</div>`}
+      </div>`);
 
     // One line
     const past = Object.entries((state.data.vitals || {}).days || {})
@@ -354,6 +417,39 @@
         }).join("")}
       </div>`);
 
+    // Score gauge: share of today's habits, tasks and side quests that are done.
+    const parts = [
+      { k: "Habits", d: hDone, n: habits.length, c: "var(--accent)" },
+      { k: "Tasks", d: tDone, n: tasks.length, c: "var(--t-c2)" },
+      { k: "Side quests", d: qDone, n: quests.length, c: "var(--t-c3)" },
+    ];
+    const totN = parts.reduce((a, p) => a + p.n, 0), totD = parts.reduce((a, p) => a + p.d, 0);
+    card("#todayScore", "target", "TODAY'S SCORE", `<span class="t-count">today</span>`, `
+      ${gauge(parts, totD, totN)}
+      <div class="t-legend">
+        ${parts.map((p) => `<div><i style="background:${p.c}"></i><span>${p.k}</span><b>${p.d}/${p.n}</b></div>`).join("")}
+      </div>
+      <button class="t-cta" data-act="focus-clear">Clear your head</button>`);
+
+    // Tile strip: one glance at every number, each jumps to its card.
+    const topDone = top.filter((x) => x.done).length;
+    const sleepV = effective(raw, "sleep"), moveV = effective(raw, "move") ?? 0;
+    const tileData = [
+      { to: "todayTop3", icon: "target", label: "Top 3", n: top.length, sub: `${topDone} of ${top.length || 3} done`, ok: top.length > 0 && topDone === top.length },
+      { to: "todayWater", icon: "drop", label: "Water", n: water, sub: "of 8 glasses", ok: water >= 8 },
+      { to: "todaySleep", icon: "moon", label: "Sleep", n: sleepV ?? "–", sub: "hours", ok: sleepV != null && sleepV >= 7 },
+      { to: "todayMove", icon: "move", label: "Move", n: moveV, sub: "of 30 min", ok: moveV >= 30 },
+      { to: "todayReading", icon: "book", label: "Reading", n: pages, sub: "of 20 pages", ok: pages >= 20 },
+      { to: "todayCheckin", icon: "pulse", label: "Mood", n: raw.mood ? LEVELS.mood.indexOf(raw.mood) + 1 : "–", sub: raw.mood || "not set", ok: false },
+      { to: "todayStreaks", icon: "flame", label: "Streak", n: best[0] ? best[0].s : 0, sub: best[0] && best[0].s === 1 ? "day" : "days", ok: false },
+    ];
+    $("#todayTiles").innerHTML = tileData.map((t) => `
+      <button class="t-tile ${t.ok ? "ok" : ""}" data-act="jump" data-to="${t.to}" title="Go to ${t.label}">
+        <span class="t-tile-ico">${ICON[t.icon]}<em>${t.n}</em></span>
+        <span class="t-tile-label">${t.label}</span>
+        <span class="t-tile-sub">${t.sub}</span>
+      </button>`).join("");
+
     Object.entries(keep).forEach(([s, v]) => { const el = $(s); if (el) el.scrollTop = v; });
   }
 
@@ -371,6 +467,16 @@
     "quest": (el) => post("/api/quest/toggle", { quest_id: el.dataset.id, date: todayIso() }),
     "level": (el) => vital({ [el.dataset.k]: el.dataset.v }),
     "open-year": () => switchView("year"),
+    "plan-filter": () => { planOpenOnly = !planOpenOnly; render(); },
+    "sleep-range": (el) => { sleepDays = Number(el.dataset.n) || 7; render(); },
+    "focus-add": () => $("#inlineTaskAdd").focus(),
+    "focus-clear": () => { const t = $("#clearInput"); t.scrollIntoView({ behavior: "smooth", block: "center" }); t.focus({ preventScroll: true }); },
+    "jump": (el) => {
+      const t = $(`#${el.dataset.to}`);
+      if (!t) return;
+      t.scrollIntoView({ behavior: "smooth", block: "center" });
+      t.classList.remove("t-flash"); void t.offsetWidth; t.classList.add("t-flash");
+    },
     "device-connect": () => openDeviceModal(),
     "vital": (el) => {
       const k = el.dataset.k, d = Number(el.dataset.d), cur = effective(ctx().raw, k);
