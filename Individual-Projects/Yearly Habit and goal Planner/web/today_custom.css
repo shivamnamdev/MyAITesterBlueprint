@@ -1,0 +1,10 @@
+/* Custom dashboard (SOP 14b): the built-in cards stay in the page but hidden; only the sandboxed frame shows. */
+#view-today .t-grid, #view-today .t-more { display: none; }
+#todayCustomHost { margin-top: 4px; }
+.tc-frame {
+  display: block; width: 100%;
+  height: calc(100vh - 150px); min-height: 560px;
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 22px;
+  background: #0d0f13;
+}
+.tc-empty { padding: 40px 20px; text-align: center; color: var(--text-muted); }

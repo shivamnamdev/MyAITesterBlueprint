@@ -1,0 +1,6 @@
+/* Dashboard picker modal extras (SOP 14b). */
+.dash-note { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; margin: 0 0 12px; }
+.dash-html { width: 100%; min-height: 160px; resize: vertical; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+.dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.dash-actions .pill-act { text-decoration: none; }
+.dash-actions .btn-sort { margin: 0; }

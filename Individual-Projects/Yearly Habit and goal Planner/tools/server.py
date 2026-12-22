@@ -26,6 +26,7 @@ import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
 import device_ingest  # noqa: E402
 import device_tokens  # noqa: E402
+import dashboard_prefs  # noqa: E402
 import store as storemod  # noqa: E402
 import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
@@ -730,6 +731,12 @@ class PlannerHandler(BaseHTTPRequestHandler):
 
             if parsed.path == "/api/vitals":
                 vitals = data.setdefault("vitals", {})
+                if "prefs" in body:
+                    try:
+                        dashboard_prefs.apply(vitals, body["prefs"])
+                    except ValueError as err:
+                        self._send_json(400, {"error": str(err)})
+                        return
                 date_key = str(body.get("date") or dt.date.today().isoformat())
                 day_v = vitals.setdefault("days", {}).setdefault(date_key, {})
                 for k in ("water", "sleep", "move", "reading", "mood", "energy", "one_line"):

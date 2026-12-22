@@ -7,7 +7,8 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#ff5a1f" />
   <link rel="stylesheet" href="/styles.css" />
-  <script>window.NAP_DASH = localStorage.getItem("nap_dash") === "focus" ? "focus" : "classic"; document.write('<link rel="stylesheet" href="/' + (NAP_DASH === "focus" ? "today.css" : "today_classic.css") + '" />');</script>
+  <script>var DASH_FILES = { classic: "today_classic", focus: "today", tiles: "today_tiles", custom: "today_custom" }; window.NAP_DASH = Object.prototype.hasOwnProperty.call(DASH_FILES, localStorage.getItem("nap_dash")) ? localStorage.getItem("nap_dash") : "classic"; document.write('<link rel="stylesheet" href="/' + DASH_FILES[NAP_DASH] + '.css" />');</script>
+  <link rel="stylesheet" href="/dash.css" />
 </head>
 <body data-view="today">
   <header class="topbar">
@@ -188,8 +189,10 @@
   <script src="/optimistic.js"></script>
   <script src="/app.js"></script>
   <script src="/remove.js"></script>
-  <script>document.write('<script src="/' + (NAP_DASH === "focus" ? "today.js" : "today_classic.js") + '"><\/script>');</script>
+  <script src="/tiles_logic.js"></script>
+  <script>document.write('<script src="/' + DASH_FILES[NAP_DASH] + '.js"><\/script>');</script>
   <script src="/tilt.js"></script>
+  <script src="/dash_sync.js"></script>
   <script src="/devices.js"></script>
   <script src="/new_month.js"></script>
   <script src="/month_view.js"></script>
