@@ -5,7 +5,7 @@ The whole portal has one look: floating glass panels, a sidebar and a blurred "r
 ## Geometry (1100px and wider)
 One fixed window, like the reference design: the page does not scroll, the main pane does. It keeps a side margin of 6% of the screen width (at least 34px, at most 130px) at both ends. The sidebar is hinged to the pane's left edge and folded 18°. On Today's Focus layout (1280px and wider) the right cards are hinged to its right edge and folded 18° the other way. Both use the same 1700px perspective with the origin on the hinge, so the edges meet exactly.
 
-The right cards are `position: fixed` inside the pane, so the pane and its ancestors must have no `transform`, `filter` or `backdrop-filter` while they are shown.
+The right cards are `position: fixed`, so their ancestors must have no `transform`, `filter` or `backdrop-filter` while they are shown, and none of them may scroll: Safari clips a fixed panel inside a scrolling box, which left the right side empty. `glass.js` therefore wraps the rest of Today in `.sp-scroll` (the scroller) and moves the cards beside it at 1280px and wider, and back into the grid below that.
 
 ## Top bar (1100px and wider)
 A floating browser-style bar centred above the window. `web/glass_dock.js`; hidden below 1100px.
