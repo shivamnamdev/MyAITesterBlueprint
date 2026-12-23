@@ -131,3 +131,7 @@
 ## 2026-12-23: right cards missing in Safari (SOP 14d)
 - Reported on the live site: the right side was empty on Today. Likely cause: Safari clipping fixed cards inside the scrolling pane (not reproducible here).
 - The cards now sit outside the scroller (`.sp-scroll` in `glass.js`). Checked in Chrome and an off-screen WebKit view.
+
+## 2026-12-23: pane scrollbar (SOP 14d)
+- The native scrollbar crossed the rounded corner of the pane. It is replaced by a thin one drawn in `glass.js` that fades out after scrolling and can be dragged.
+- Checked in headless Chrome on the Today tab; 155 tests pass.

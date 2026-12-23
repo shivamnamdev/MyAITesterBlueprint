@@ -104,7 +104,7 @@ body.glass .view.active { animation-name: sp-fade; }
   body.glass .main-content {
     position: fixed; top: var(--win-top); bottom: var(--win-y); left: calc(var(--win-x) + var(--side-w)); right: var(--win-x);
     max-width: none; margin: 0; padding: 22px;
-    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    overflow-y: auto; overscroll-behavior: contain;
     border: 1px solid var(--sp-edge); border-radius: 0 40px 40px 0;
     background: var(--sp-glass);
     box-shadow: var(--sp-shadow);
@@ -158,6 +158,19 @@ body.glass .view.active { animation-name: sp-fade; }
   body.glass .sp-next:not([hidden]) + .topbar-right { margin-top: 0; }
 }
 
+/* The pane's own scrollbar is hidden; glass.js draws one that fades out after scrolling (SOP 14d). */
+.sp-bar { display: none; }
+@media (min-width: 1100px) {
+  body.glass :is(.main-content, .sp-scroll) { scrollbar-width: none; }
+  body.glass :is(.main-content, .sp-scroll)::-webkit-scrollbar { display: none; }
+  .sp-bar {
+    display: block; position: fixed; z-index: 25; width: 12px; padding: 0 3px; touch-action: none;
+    opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s 0.45s;
+  }
+  .sp-bar::before { content: ""; display: block; height: 100%; border-radius: 99px; background: var(--text-muted); }
+  .sp-bar.on { opacity: 0.75; visibility: visible; transition: opacity 0.15s ease; }
+}
+
 /* The right cards are fixed beside the pane. So the pane neither scrolls nor filters here; .sp-scroll does the scrolling. */
 @media (min-width: 1280px) {
   body.glass:has(#view-today.active.sp-split) .main-content {
@@ -168,7 +181,7 @@ body.glass .view.active { animation-name: sp-fade; }
   body.glass #view-today.active.sp-split { display: flex; flex: 1; min-height: 0; }
   body.glass #view-today .sp-scroll {
     display: block; flex: 1; min-width: 0; padding: 22px 18px; border-radius: inherit;
-    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    overflow-y: auto; overscroll-behavior: contain;
   }
   body.glass #view-today.sp-split { border-radius: inherit; }
   body.glass #view-today.sp-split .t-grid { grid-template-columns: minmax(0, 1fr); }
