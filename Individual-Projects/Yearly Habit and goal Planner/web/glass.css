@@ -79,6 +79,7 @@ body.glass #view-today .t-scroll { overflow-x: hidden; }
 
 /* Shell */
 .sp-next { display: none; }
+.sp-scroll { display: contents; }
 /* One folded window (SOP 14d): the sidebar hinges off the main pane's left edge, the right cards off its right edge. */
 /* The fade must not use transform, or the fixed right cards would jump while it runs. */
 body.glass .view.active { animation-name: sp-fade; }
@@ -157,14 +158,20 @@ body.glass .view.active { animation-name: sp-fade; }
   body.glass .sp-next:not([hidden]) + .topbar-right { margin-top: 0; }
 }
 
-/* The pane must not filter what is behind it, or the right cards (fixed, inside it) would be trapped in it. */
+/* The right cards are fixed beside the pane. So the pane neither scrolls nor filters here; .sp-scroll does the scrolling. */
 @media (min-width: 1280px) {
-  body.glass:has(#view-today.active .t-rail) .main-content {
+  body.glass:has(#view-today.active.sp-split) .main-content {
     right: calc(var(--win-x) + var(--rail-w));
-    padding-left: 18px; padding-right: 18px;
+    display: flex; flex-direction: column; padding: 0; overflow: visible;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  body.glass #view-today .t-grid:has(> .t-rail) { grid-template-columns: minmax(0, 1fr); }
+  body.glass #view-today.active.sp-split { display: flex; flex: 1; min-height: 0; }
+  body.glass #view-today .sp-scroll {
+    display: block; flex: 1; min-width: 0; padding: 22px 18px; border-radius: inherit;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  body.glass #view-today.sp-split { border-radius: inherit; }
+  body.glass #view-today.sp-split .t-grid { grid-template-columns: minmax(0, 1fr); }
   body.glass #view-today .t-rail {
     position: fixed; z-index: 15; top: var(--win-top); bottom: var(--win-y); right: var(--win-x); width: var(--rail-w);
     display: flex; flex-direction: column; gap: 14px; min-height: 0; contain: none;

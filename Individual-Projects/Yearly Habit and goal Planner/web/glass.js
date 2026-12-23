@@ -34,10 +34,27 @@
     next.children[2].textContent = open.length > 1 ? `${open.length - 1} more task${open.length === 2 ? "" : "s"} today` : "Open Today";
   }
 
+  // Focus layout: the right cards must not sit inside anything that scrolls, or Safari clips them away (SOP 14d).
+  // Everything else in Today goes into its own scroller, and the cards move beside it on wide screens.
+  const today = document.getElementById("view-today");
+  const rail = window.NAP_DASH === "focus" && today.querySelector(":scope > .t-grid > .t-rail");
+  if (rail) {
+    const grid = rail.parentElement;
+    const scroll = document.createElement("div");
+    scroll.className = "sp-scroll";
+    scroll.append(...today.childNodes);
+    today.append(scroll);
+    today.classList.add("sp-split");
+    const wide = window.matchMedia("(min-width: 1280px)");
+    const place = () => (wide.matches ? today : grid).append(rail);
+    wide.addEventListener("change", place);
+    place();
+  }
+
   // On wide screens the main pane scrolls, not the page: start each tab at its top.
   const go = window.switchView;
   window.switchView = function (v) {
-    if (v !== state.activeView) document.querySelector(".main-content").scrollTop = 0;
+    if (v !== state.activeView) document.querySelectorAll(".main-content, .sp-scroll").forEach((s) => (s.scrollTop = 0));
     go.apply(this, arguments);
   };
 

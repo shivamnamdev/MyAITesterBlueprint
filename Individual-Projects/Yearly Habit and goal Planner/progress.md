@@ -127,3 +127,7 @@
 - Side margins are 6% of the screen width (34px to 130px).
 - New `web/glass_dock.js`: sidebar collapse, back/forward, view settings (colour, curve), search, reload, copy link, new task, all tabs. Shown at 1100px and wider; tabs are kept in the address hash.
 - Checked in headless Chrome on sample data; 155 tests pass. Safari not tested.
+
+## 2026-12-23: right cards missing in Safari (SOP 14d)
+- Reported on the live site: the right side was empty on Today. Likely cause: Safari clipping fixed cards inside the scrolling pane (not reproducible here).
+- The cards now sit outside the scroller (`.sp-scroll` in `glass.js`). Checked in Chrome and an off-screen WebKit view.
