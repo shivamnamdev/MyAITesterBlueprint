@@ -120,3 +120,5 @@
 - 2026-12-22: Today dashboards (SOP 14): **Classic** (the original grid, default) and **Focus** (the restyle), chosen from the 🎨 menu per browser; `nap_dash` in localStorage, page reloads on switch. Cause of the change: the Focus page structure had slipped into `index.html` in the BYOD commit ahead of its script; Classic now flattens it back.
 - 2026-12-22: Depth styling + tilt (SOP 04), dashboard choice saved to account and bring-your-own dashboard in a sandboxed iframe (SOP 14/14b).
 - 2026-12-22: My tiles dashboard: user-built number/line/bar/ring/list tiles from habits, tasks and vitals (SOP 14c).
+- 2026-12-23: Floating glass look for the whole portal (SOP 14d), palettes only change colour. Focus is now the default Today layout; other layouts stay. First built as a separate Spatial dashboard; user wanted it app-wide.
+- 2026-12-23: Look matched to the reference geometry (codexrui admin-dashboard-v30, measured, no code copied): one fixed window, sidebar hinged and folded 18°, right cards folded -18°, main pane scrolls. Checked at 1440/1280/1180/390, no page errors.

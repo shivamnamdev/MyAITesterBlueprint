@@ -3,7 +3,7 @@
 A user can replace the built-in Today dashboards with one HTML file of their own (hand-written or made by an AI). It is the third dashboard id, `custom`, next to `classic` and `focus` (SOP 14).
 
 ## Storage
-`vitals.prefs.custom_dashboard = {"name": "...", "html": "<!doctype html>..."}` and `vitals.prefs.dashboard = "custom"`. Written only by `POST /api/vitals {"prefs": {...}}` and validated in `tools/dashboard_prefs.py`: `html` max 100 KB (the whole planner is one document in the cloud store), name max 60 chars, unknown dashboard ids rejected (400, nothing written). `custom_dashboard: null` removes it; if it was selected the choice falls back to `classic`. The choice is also copied to `localStorage.nap_dash` for first paint; the account value wins on load (`web/dash_sync.js`).
+`vitals.prefs.custom_dashboard = {"name": "...", "html": "<!doctype html>..."}` and `vitals.prefs.dashboard = "custom"`. Written only by `POST /api/vitals {"prefs": {...}}` and validated in `tools/dashboard_prefs.py`: `html` max 100 KB (the whole planner is one document in the cloud store), name max 60 chars, unknown dashboard ids rejected (400, nothing written). `custom_dashboard: null` removes it; if it was selected the choice falls back to `focus`. The choice is also copied to `localStorage.nap_dash` for first paint; the account value wins on load (`web/dash_sync.js`).
 
 ## Security model (do not weaken)
 The HTML is untrusted. `web/today_custom.js` shows it in `<iframe sandbox="allow-scripts" srcdoc=...>`:

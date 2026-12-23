@@ -82,5 +82,5 @@ def apply(vitals: dict[str, Any], prefs: Any) -> None:
     if new.get("dashboard") == "custom" and "custom_dashboard" not in new:
         if prefs.get("dashboard") == "custom":
             raise ValueError("Add a custom dashboard before choosing it")
-        new["dashboard"] = "classic"  # the custom one was just removed while selected
+        new["dashboard"] = "focus"  # the custom one was just removed while selected
     vitals["prefs"] = new

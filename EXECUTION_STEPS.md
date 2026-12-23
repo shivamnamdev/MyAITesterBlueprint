@@ -335,7 +335,8 @@ chmod +x start.sh
 python3 tools/server.py
 ```
 * **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
-* **Tests**: from the project folder, `python3 -m unittest` (116 tests, ~38 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
+* **Look**: floating glass with a sidebar everywhere (SOP `architecture/14d_app_look.md`); 🎨 changes the colour palette, and the Today layout (Focus is the default).
+* **Tests**: from the project folder, `python3 -m unittest` (155 tests, ~50 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
 * **Cloud app (multi-user, Vercel + Google sign-in + Upstash Redis; SOP 08)**: `PLANNER_MODE=cloud` with `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (32+ random characters) and `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (in `.env` or the environment) turns the same server into the login-protected multi-user app; without it everything above is unchanged. Optional `ALLOWED_EMAILS` makes it invite-only. Deploy (from the planner folder, with `VERCEL_TOKEN` exported from `.env`): `npx vercel deploy --yes` (add `--prod` for production). Project env vars are set once with `npx vercel env add <NAME> --environment production --value "$VALUE" --sensitive --yes`. Live site: https://habit-planner-amber.vercel.app. One-off import of your own data after you have signed in once on the site: `python3 tools/import_user_data.py you@gmail.com` (refuses if that planner already has data).
 * **New month**: use **Start <month>** on the Today banner or in the Week/Month month bar to create a month that is not in the Excel file.
 
