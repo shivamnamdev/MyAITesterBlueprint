@@ -122,3 +122,8 @@
 - 2026-12-22: My tiles dashboard: user-built number/line/bar/ring/list tiles from habits, tasks and vitals (SOP 14c).
 - 2026-12-23: Floating glass look for the whole portal (SOP 14d), palettes only change colour. Focus is now the default Today layout; other layouts stay. First built as a separate Spatial dashboard; user wanted it app-wide.
 - 2026-12-23: Look matched to the reference geometry (codexrui admin-dashboard-v30, measured, no code copied): one fixed window, sidebar hinged and folded 18°, right cards folded -18°, main pane scrolls. Checked at 1440/1280/1180/390, no page errors.
+
+## 2026-12-23: side margins and floating top bar (SOP 14d)
+- Side margins are 6% of the screen width (34px to 130px).
+- New `web/glass_dock.js`: sidebar collapse, back/forward, view settings (colour, curve), search, reload, copy link, new task, all tabs. Shown at 1100px and wider; tabs are kept in the address hash.
+- Checked in headless Chrome on sample data; 155 tests pass. Safari not tested.
