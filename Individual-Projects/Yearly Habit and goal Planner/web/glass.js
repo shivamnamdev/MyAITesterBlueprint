@@ -51,10 +51,52 @@
     place();
   }
 
+  // The pane's scroll indicator: shown while scrolling or held, then faded out. It stops short of the rounded corners.
+  const thumb = document.createElement("div");
+  thumb.className = "sp-bar";
+  thumb.setAttribute("aria-hidden", "true");
+  document.body.appendChild(thumb);
+  const INSET = 40;
+  let pane = null;
+  let idle = 0;
+  let drag = null;
+  const travel = () => pane.clientHeight - 2 * INSET - thumb.offsetHeight;
+  const fadeLater = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => { if (!drag && !thumb.matches(":hover")) thumb.classList.remove("on"); }, 900);
+  };
+  document.addEventListener("scroll", (e) => {
+    if (!e.target.matches?.(".main-content, .sp-scroll")) return;
+    pane = e.target;
+    const range = pane.scrollHeight - pane.clientHeight;
+    if (range <= 0) return;
+    const box = pane.getBoundingClientRect();
+    thumb.style.height = `${Math.max(44, (pane.clientHeight - 2 * INSET) * (pane.clientHeight / pane.scrollHeight))}px`;
+    thumb.style.top = `${box.top + INSET + travel() * (pane.scrollTop / range)}px`;
+    thumb.style.left = `${box.right - 16}px`;
+    thumb.classList.add("on");
+    fadeLater();
+  }, true);
+  thumb.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    thumb.setPointerCapture(e.pointerId);
+    drag = { y: e.clientY, top: pane.scrollTop };
+  });
+  thumb.addEventListener("pointermove", (e) => {
+    if (drag) pane.scrollTop = drag.top + (e.clientY - drag.y) * ((pane.scrollHeight - pane.clientHeight) / travel());
+  });
+  const release = () => { drag = null; fadeLater(); };
+  thumb.addEventListener("pointerup", release);
+  thumb.addEventListener("pointercancel", release);
+  thumb.addEventListener("pointerleave", fadeLater);
+
   // On wide screens the main pane scrolls, not the page: start each tab at its top.
   const go = window.switchView;
   window.switchView = function (v) {
-    if (v !== state.activeView) document.querySelectorAll(".main-content, .sp-scroll").forEach((s) => (s.scrollTop = 0));
+    if (v !== state.activeView) {
+      thumb.classList.remove("on");
+      document.querySelectorAll(".main-content, .sp-scroll").forEach((s) => (s.scrollTop = 0));
+    }
     go.apply(this, arguments);
   };
 

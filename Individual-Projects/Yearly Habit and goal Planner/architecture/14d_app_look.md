@@ -24,6 +24,8 @@ A floating browser-style bar centred above the window. `web/glass_dock.js`; hidd
 The tab is kept in the address as `#today`, `#week`, `#year`, `#month`, `#goals`, so a reload or a copied link opens it.
 Shortcuts are ignored while typing, while a dialog is open and on the sign-in screen.
 
+The pane's native scrollbar is hidden. `glass.js` draws a thin one that shows while scrolling (and can be dragged), fades out about a second later, and stops 40px short of the top and bottom so it never crosses the rounded corners. Safari cannot reliably fade a native scrollbar, hence our own.
+
 ## Palettes
 `nap_theme` = orange (default), pink, blue, green, light. Each sets the accent (`styles.css`) and the room colours (`--room-1..3` in `glass.css`). Blue has the warm neutral room of the reference design. A new palette needs both.
 
