@@ -140,3 +140,8 @@
 - Habits can be renamed and given a new monthly goal (blank = every day): `POST /api/habit/update`, `web/habit_edit.js`, pencil button in the Month matrix and Today lists.
 - Tablet fixes in `web/tablet.css`: tabs on their own row up to 1099px, tighter frame and two-column rows on landscape, calendar scrolls sideways instead of breaking words, buttons visible on touch.
 - Checked in headless Chrome with touch at 601x962, 800x1200, 1143x640, 1280x720 with sample data (Focus layout). Not checked on a real tablet.
+
+## 2026-12-24: edit tasks, Classic layout on tablets (SOP 15)
+- Daily, weekly and monthly task titles can be edited (pencil button): `/api/{task,weekly_task,monthly_task}/update`.
+- Classic Today layout used 12 columns on a narrow pane (Water spilled into Sleep at 1280x800); now two columns below 1500px.
+- Checked in headless Chrome with sample data: the three task types edit and save; Focus, Tiles and Classic at tablet sizes. Not checked on a real tablet; custom layout not checked.

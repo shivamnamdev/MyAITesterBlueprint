@@ -238,7 +238,7 @@ function renderWeek() {
             <div class="check-row" style="padding:5px 0;font-size:11.5px">
               <div class="check-left">
                 <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleWeeklyTask('${month.id}','${w}','${t.id}')">✓</button>
-                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeWeeklyTask('${month.id}','${w}','${t.id}')">×</button>
+                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('weekly_task','${month.id}','${t.id}','${w}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeWeeklyTask('${month.id}','${w}','${t.id}')">×</button>
               </div>
             </div>
           `).join("") || `<div class="bento-sub" style="text-align:center;margin-top:16px">No tasks</div>`}
@@ -653,7 +653,7 @@ function renderMatrix() {
         <div class="check-row" style="padding:5px 0;font-size:12px">
           <div class="check-left">
             <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleMonthlyTask('${month.id}','${t.id}')">✓</button>
-            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeMonthlyTask('${month.id}','${t.id}')">×</button>
+            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('monthly_task','${month.id}','${t.id}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeMonthlyTask('${month.id}','${t.id}')">×</button>
           </div>
         </div>
       `).join("") || `<div class="bento-sub">No monthly tasks in Excel for ${month.label}.</div>`}

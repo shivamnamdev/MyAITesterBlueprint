@@ -132,6 +132,28 @@ def update_habit(data: dict[str, Any], body: dict[str, Any]) -> None:
                 tile["param"] = new
 
 
+def update_task(data: dict[str, Any], kind: str, body: dict[str, Any]) -> None:
+    """Change the title of a daily ("task"), "weekly_task" or "monthly_task" (SOP 15)."""
+    month = next((m for m in data["months"] if m["id"] == body.get("month_id")), None) or {}
+    if kind == "task":
+        tasks = month.get("tasks_by_date", {}).get(str(body.get("date")), [])
+    elif kind == "weekly_task":
+        tasks = month.get("weekly_tasks", {}).get(str(body.get("week_key")), [])
+    else:
+        tasks = month.get("monthly_tasks", [])
+    task = next((t for t in tasks if t["id"] == body.get("task_id")), None)
+    if task is None:
+        raise LookupError("Task not found")
+    title = str(body.get("title") or "").strip()
+    if not title:
+        raise ValueError("Task title required")
+    old, task["title"] = task["title"], title
+    if kind == "task" and title != old:
+        bury(data, "tasks", f"{body['date']}|{old}")
+        if f"{body['date']}|{title}" in data["deleted"]["tasks"]:
+            data["deleted"]["tasks"].remove(f"{body['date']}|{title}")
+
+
 def repair_misdated_tasks(month: dict[str, Any], gone: dict[str, Any]) -> int:
     """Move tasks filed under a date outside their month onto the same day number of the month (SOP 01).
 
@@ -428,6 +450,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
             if parsed.path == "/api/habit/update":
                 try:
                     update_habit(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path in ("/api/task/update", "/api/weekly_task/update", "/api/monthly_task/update"):
+                try:
+                    update_task(data, parsed.path.split("/")[2], body)
                 except LookupError as err:
                     self._send_json(404, {"error": str(err)})
                     return
