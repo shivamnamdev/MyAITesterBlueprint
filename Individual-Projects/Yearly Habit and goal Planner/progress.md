@@ -135,3 +135,8 @@
 ## 2026-12-23: pane scrollbar (SOP 14d)
 - The native scrollbar crossed the rounded corner of the pane. It is replaced by a thin one drawn in `glass.js` that fades out after scrolling and can be dragged.
 - Checked in headless Chrome on the Today tab; 155 tests pass.
+
+## 2026-12-24: edit habits, tablet screens (SOP 15)
+- Habits can be renamed and given a new monthly goal (blank = every day): `POST /api/habit/update`, `web/habit_edit.js`, pencil button in the Month matrix and Today lists.
+- Tablet fixes in `web/tablet.css`: tabs on their own row up to 1099px, tighter frame and two-column rows on landscape, calendar scrolls sideways instead of breaking words, buttons visible on touch.
+- Checked in headless Chrome with touch at 601x962, 800x1200, 1143x640, 1280x720 with sample data (Focus layout). Not checked on a real tablet.

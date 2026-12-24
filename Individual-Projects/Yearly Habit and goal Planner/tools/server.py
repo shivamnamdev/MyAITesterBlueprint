@@ -85,6 +85,53 @@ def bury(data: dict[str, Any], kind: str, key: str) -> None:
         lst.append(key)
 
 
+def update_habit(data: dict[str, Any], body: dict[str, Any]) -> None:
+    """Change a habit's name and/or monthly goal (SOP 15). Validates everything before changing anything."""
+    mid = body.get("month_id")
+    month = next((m for m in data["months"] if m["id"] == mid), None)
+    habit = next((h for h in month["habits"] if h["id"] == body.get("habit_id")), None) if month else None
+    if habit is None:
+        raise LookupError("Habit not found")
+
+    goal = habit.get("goal")
+    if "goal" in body:
+        raw = body["goal"]
+        try:
+            goal = month["days_in_month"] if raw in (None, "") else int(raw)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("Goal must be a number of days") from None
+        goal = max(1, min(goal, month["days_in_month"]))
+
+    old = habit["name"]
+    new = old
+    if "name" in body:
+        new = str(body["name"] or "").strip()
+        if not new:
+            raise ValueError("Habit name required")
+
+    targets = [(month, habit)]
+    if new != old:
+        if body.get("all_months", True):
+            targets += [(m, h) for m in data["months"] if m is not month for h in m["habits"] if h["name"] == old]
+        for m, h in targets:
+            if any(x is not h and x["name"].casefold() == new.casefold() for x in m["habits"]):
+                raise ValueError(f"{m.get('label', m['id'])} already has a habit called {new}")
+
+    habit["goal"] = goal
+    if new == old:
+        return
+    for m, h in targets:
+        h["name"] = new
+        bury(data, "habits", f"{m['id']}|{old}")
+        buried = data["deleted"]["habits"]
+        if f"{m['id']}|{new}" in buried:
+            buried.remove(f"{m['id']}|{new}")
+    if body.get("all_months", True):  # Today tiles point at a habit by name
+        for tile in (data.get("vitals", {}).get("prefs", {}) or {}).get("tiles", []) or []:
+            if tile.get("param") == old:
+                tile["param"] = new
+
+
 def repair_misdated_tasks(month: dict[str, Any], gone: dict[str, Any]) -> int:
     """Move tasks filed under a date outside their month onto the same day number of the month (SOP 01).
 
@@ -376,6 +423,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         self._send_json(200, {"ok": True, "data": data})
                         return
                 self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/habit/update":
+                try:
+                    update_habit(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
                 return
 
             if parsed.path == "/api/habit/delete":
