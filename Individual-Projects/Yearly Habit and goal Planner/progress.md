@@ -145,3 +145,7 @@
 - Daily, weekly and monthly task titles can be edited (pencil button): `/api/{task,weekly_task,monthly_task}/update`.
 - Classic Today layout used 12 columns on a narrow pane (Water spilled into Sleep at 1280x800); now two columns below 1500px.
 - Checked in headless Chrome with sample data: the three task types edit and save; Focus, Tiles and Classic at tablet sizes. Not checked on a real tablet; custom layout not checked.
+
+## 2026-12-24: installable web app (SOP 16)
+- New name in the manifest ("Not Another Planner"), icons in `web/icons/`, Apple home-screen tags. No offline support.
+- Chrome reports no manifest or installability errors locally. Not yet installed on a real device.
