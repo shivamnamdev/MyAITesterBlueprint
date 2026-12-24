@@ -22,6 +22,7 @@ DATA_FILE = BASE_DIR / "data" / "planner_data.json"
 sys.path.insert(0, str(TOOLS_DIR))
 import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
+import goalmap  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
 import device_ingest  # noqa: E402
@@ -648,6 +649,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"error": "Month not found"})
                 return
 
+            if parsed.path == "/api/goalmap":
+                try:
+                    goalmap.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
             if parsed.path == "/api/goal/update":
                 gid = body.get("goal_id")
                 for g in data.get("goals", []):
@@ -655,7 +669,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         if "status" in body:
                             g["status"] = body["status"]
                         if "title" in body and str(body["title"]).strip():
-                            g["title"] = str(body["title"]).strip()
+                            goalmap.rename_goal(data, g, str(body["title"]))
                         if "reward" in body:
                             g["reward"] = str(body["reward"]).strip()
                         if "deadline" in body:
@@ -673,6 +687,13 @@ class PlannerHandler(BaseHTTPRequestHandler):
                                 self._send_json(404, {"error": "Step not found"})
                                 return
                             g["steps"] = [s for s in steps if s["id"] != body["remove_step_id"]]
+                        goalmap.place_goal(data, g, body)
+                        if "rename_step_id" in body and str(body.get("step_text", "")).strip():
+                            step = next((s for s in g.get("steps", []) if s["id"] == body["rename_step_id"]), None)
+                            if step is None:
+                                self._send_json(404, {"error": "Step not found"})
+                                return
+                            step["text"] = str(body["step_text"]).strip()
                         if "add_step_text" in body and str(body["add_step_text"]).strip():
                             g.setdefault("steps", []).append({
                                 "id": f"{gid}-s{int(dt.datetime.now().timestamp() * 1000)}",
@@ -708,7 +729,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     for i, s in enumerate(raw_steps)
                     if str(s).strip()
                 ]
-                data.setdefault("goals", []).append({
+                goal = {
                     "id": gid,
                     "title": title,
                     "area": str(body.get("area") or "📈 Personal Growth"),
@@ -716,7 +737,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     "status": "○ In Progress",
                     "deadline": str(body.get("deadline") or "2026-12-31"),
                     "steps": steps,
-                })
+                }
+                goalmap.place_goal(data, goal, body)
+                data.setdefault("goals", []).append(goal)
                 save_data(data)
                 self._send_json(200, {"ok": True, "data": data})
                 return

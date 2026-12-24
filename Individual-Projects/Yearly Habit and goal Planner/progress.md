@@ -156,3 +156,8 @@
 
 ## 2026-12-24: tutorial re-recorded with editing and installing (SOP 09)
 - New edit scene (habit name and goal; daily, monthly, weekly tasks) and install title card. 27 scenes, 5.8 min.
+
+## 2026-12-24: goal mindmap, step 1 (SOP 17)
+- Goals tab has Cards and Mindmap views: starter map, branches (add, rename, delete), goals on branches with steps. `tools/goalmap.py`, `POST /api/goalmap`, `web/goal_map.js`.
+- Checked in headless Chrome with sample data at desktop, tablet and phone sizes; not on a real device. Next: habits and tasks from a goal, then finance numbers.
+- Existing goals can be edited (name, reward, deadline, steps) from the card or the map.
