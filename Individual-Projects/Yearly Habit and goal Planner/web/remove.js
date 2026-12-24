@@ -46,7 +46,7 @@
     confirmRemove("Remove goal?", `
       <b>${escapeHtml(g.title)}</b>${n ? ` and its ${n} step${n === 1 ? "" : "s"}` : ""} will be removed.
       <small>It won't come back when you merge from Excel.</small>`,
-      () => gone("/api/goal/delete", { goal_id: gid }));
+      () => gone("/api/goal/delete", { goal_id: gid, today: todayIso() }));
   };
 
   window.removeQuest = (qid) => {

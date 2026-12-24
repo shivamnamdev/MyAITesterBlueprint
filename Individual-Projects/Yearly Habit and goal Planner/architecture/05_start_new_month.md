@@ -10,6 +10,7 @@ Input: `{ "month_id": "2027-01", "habit_ids": ["..."], "carry_list": true }`
 3. Habits: copy those whose id is in `habit_ids` (omitted = all), in source order, with new ids and `days` all 0. A goal equal to the source month's length becomes the new month's length; any other goal is kept, capped at the new length.
 4. `monthly_tasks`: if `carry_list` is true, copy the source's unfinished items with new ids; otherwise empty. `tasks_by_date` and `weekly_tasks` start empty.
 5. Months stay sorted by id.
+6. Goal actions then add their habits and tasks (SOP 18).
 
 ## UI: `web/new_month.js`
 - Offered month: the current calendar month if it is missing, otherwise next month if that is missing, otherwise nothing.

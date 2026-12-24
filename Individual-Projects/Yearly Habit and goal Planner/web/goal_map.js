@@ -18,7 +18,7 @@
   const chip = (g) => {
     const done = g.steps.filter((s) => s.done).length;
     return `<div class="gm-row"><button type="button" class="gm-goal${g.status === STATUSES[2] ? " done" : ""}" data-goal="${esc(g.id)}">
-      <span>${esc(g.title)}</span><small>${g.term ? (g.term === "short" ? "Short term" : "Long term") + " · " : ""}${g.status === STATUSES[2] ? "Achieved" : done + "/" + g.steps.length + " steps"}</small></button></div>`;
+      <span>${esc(g.title)}</span><small>${g.term ? (g.term === "short" ? "Short term" : "Long term") + " · " : ""}${g.status === STATUSES[2] ? "Achieved" : done + "/" + g.steps.length + " steps"}${(g.actions || []).length ? " · " + g.actions.length + " repeating" : ""}</small></button></div>`;
   };
 
   function branch(n, narrow) {
@@ -169,7 +169,8 @@
         <select class="input" id="gmTerm" aria-label="Term">${termOptions(g.term)}</select>
       </div>
       <div class="gm-form"><label for="gmBranch">Branch</label><select class="input" id="gmBranch">${branchOptions(g.node_id)}</select></div>
-      <div class="gm-form"><label>How to achieve</label>
+      ${goalActionsHtml(g)}
+      <div class="gm-form"><label>One-off steps</label>
         ${g.steps.map((s) => `<div class="check-row"><div class="check-left"><button type="button" class="circle-chk ${s.done ? "done" : ""}" data-step="${esc(s.id)}" aria-label="Tick">✓</button>
           <input class="input gm-step${s.done ? " done" : ""}" data-rename="${esc(s.id)}" maxlength="200" aria-label="Step" value="${esc(s.text)}"/></div><button type="button" class="rm-btn" data-unstep="${esc(s.id)}" aria-label="Remove">✕</button></div>`).join("")}
       </div>
@@ -194,10 +195,11 @@
     $$("#modalBody [data-step]").forEach((b) => (b.onclick = () => update({ toggle_step_id: b.dataset.step })));
     $$("#modalBody [data-unstep]").forEach((b) => (b.onclick = () => update({ remove_step_id: b.dataset.unstep })));
     onSubmit("#gmStep", () => update({ add_step_text: $("#gmStepInput").value }));
+    bindGoalActions(g, () => openGoal(id));
     $("#gmRemove").onclick = () => {
-      openModal("Delete goal", `<p>Delete <b>${esc(g.title)}</b> and its steps?</p>
+      openModal("Delete goal", `<p>Delete <b>${esc(g.title)}</b> and its steps? Its unticked habits and tasks from this month on go too.</p>
         <div class="gm-inline"><button type="button" class="btn-sort" id="gmYes">Delete</button><button type="button" class="pill-act" id="gmNo">Cancel</button></div>`);
-      $("#gmYes").onclick = async () => { await send("/api/goal/delete", { goal_id: id }); closeModal(); };
+      $("#gmYes").onclick = async () => { await send("/api/goal/delete", { goal_id: id, today: todayIso() }); closeModal(); };
       $("#gmNo").onclick = () => openGoal(id);
     };
   }

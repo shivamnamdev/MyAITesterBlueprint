@@ -23,6 +23,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import goalmap  # noqa: E402
+import goal_actions  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
 import device_ingest  # noqa: E402
@@ -662,6 +663,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"ok": True, "data": data})
                 return
 
+            if parsed.path == "/api/goal/action":
+                try:
+                    goal_actions.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
             if parsed.path == "/api/goal/update":
                 gid = body.get("goal_id")
                 for g in data.get("goals", []):
@@ -711,6 +725,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 if goal is None:
                     self._send_json(404, {"error": "Goal not found"})
                     return
+                goal_actions.drop_all(data, goal, body.get("today"))
                 data["goals"].remove(goal)
                 bury(data, "goals", goal["title"])
                 save_data(data)
