@@ -75,6 +75,7 @@
       "id": "g-1",
       "node_id": "gm-1",
       "term": "long",
+      "actions": [ { "id": "ga-1", "title": "Walk", "freq": "daily", "days": 20, "month": null, "since": "2026-12" } ],
       "title": "PAY OFF CREDIT CARD DEBT",
       "area": "💰 Finances",
       "reward": "Go on a weekend getaway",

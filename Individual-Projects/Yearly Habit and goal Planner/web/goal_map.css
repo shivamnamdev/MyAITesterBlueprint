@@ -46,6 +46,11 @@
 .gm-step { flex: 1; min-width: 0; }
 .gm-step.done { text-decoration: line-through; opacity: .65; }
 .check-row .check-left:has(.gm-step) { flex: 1; }
+.gm-action { margin-bottom: 8px; }
+.gm-action .gm-inline, #gaAdd .gm-inline { margin-bottom: 2px; align-items: center; }
+.gm-inline .input.gm-days { flex: 0 1 110px; min-width: 80px; }
+.gm-inline [hidden] { display: none; }
 .gm-form select option, .gm-inline select option { color: #111; }
 /* long forms must scroll on short screens */
 .modal:not(.modal-wide) { max-height: calc(100vh - 40px); overflow-y: auto; }
+.modal:not(.modal-wide) { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }

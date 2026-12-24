@@ -161,3 +161,7 @@
 - Goals tab has Cards and Mindmap views: starter map, branches (add, rename, delete), goals on branches with steps. `tools/goalmap.py`, `POST /api/goalmap`, `web/goal_map.js`.
 - Checked in headless Chrome with sample data at desktop, tablet and phone sizes; not on a real device. Next: habits and tasks from a goal, then finance numbers.
 - Existing goals can be edited (name, reward, deadline, steps) from the card or the map.
+
+## 2026-12-24: habits and tasks from a goal, step 2 (SOP 18)
+- Goal actions (daily habit, weekly, monthly, yearly task) create linked items from this month on and in new months. `tools/goal_actions.py`, `POST /api/goal/action`, `web/goal_actions.js`.
+- Checked in headless Chrome with sample data; not on a real device. Next: finance numbers.

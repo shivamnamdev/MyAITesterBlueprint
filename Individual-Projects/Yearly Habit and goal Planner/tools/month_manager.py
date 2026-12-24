@@ -7,6 +7,8 @@ import calendar
 import re
 from typing import Any
 
+import goal_actions
+
 
 class MonthError(ValueError):
     def __init__(self, message: str, status: int = 400):
@@ -42,6 +44,7 @@ def start_month(
     for index, h in enumerate(chosen, start=1):
         goal = h.get("goal") or source["days_in_month"]
         habits.append({
+            **({"action_id": h["action_id"]} if h.get("action_id") else {}),
             "id": f"{month_id}-h{index}",
             "index": index,
             "name": h["name"],
@@ -49,7 +52,7 @@ def start_month(
             "days": [0] * length,
         })
 
-    open_items = [t for t in source.get("monthly_tasks", []) if not t.get("done")] if carry_list else []
+    open_items = [t for t in source.get("monthly_tasks", []) if not t.get("done") and not t.get("action_id")] if carry_list else []
     new = {
         "id": month_id,
         "sheet_name": f"{label} Habit Tracker",
@@ -65,6 +68,8 @@ def start_month(
             for i, t in enumerate(open_items, start=1)
         ],
     }
+    dropped = {h.get("action_id") for h in source.get("habits", []) if h not in chosen}
+    goal_actions.fill_new_month(data, new, skip=dropped)
     months.append(new)
     months.sort(key=lambda m: m["id"])
     return new
