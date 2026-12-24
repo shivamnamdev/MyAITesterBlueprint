@@ -136,6 +136,10 @@
 - The native scrollbar crossed the rounded corner of the pane. It is replaced by a thin one drawn in `glass.js` that fades out after scrolling and can be dragged.
 - Checked in headless Chrome on the Today tab; 155 tests pass.
 
+## 2026-12-23: tutorial re-recorded with the glass look (SOP 09)
+- Recorded at 1440x810; the recorder scrolls the panes and fails on covered targets. New top bar scene. 25 scenes, 5.3 min.
+- The intro and end title cards had been blank (the sign-in screen hid them); they show now.
+
 ## 2026-12-24: edit habits, tablet screens (SOP 15)
 - Habits can be renamed and given a new monthly goal (blank = every day): `POST /api/habit/update`, `web/habit_edit.js`, pencil button in the Month matrix and Today lists.
 - Tablet fixes in `web/tablet.css`: tabs on their own row up to 1099px, tighter frame and two-column rows on landscape, calendar scrolls sideways instead of breaking words, buttons visible on touch.
@@ -149,3 +153,6 @@
 ## 2026-12-24: installable web app (SOP 16)
 - New name in the manifest ("Not Another Planner"), icons in `web/icons/`, Apple home-screen tags. No offline support.
 - Chrome reports no manifest or installability errors locally. Not yet installed on a real device.
+
+## 2026-12-24: tutorial re-recorded with editing and installing (SOP 09)
+- New edit scene (habit name and goal; daily, monthly, weekly tasks) and install title card. 27 scenes, 5.8 min.

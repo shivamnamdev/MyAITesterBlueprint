@@ -42,6 +42,7 @@ const PAGE_SCRIPT = `(() => {
    #tutCursor{position:fixed;left:0;top:0;width:26px;height:26px;z-index:2147483000;pointer-events:none;transform:translate(-4px,-3px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
    #tutRing{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff;border-radius:50%;z-index:2147482999;pointer-events:none;opacity:0;box-shadow:0 0 0 3px rgba(255,90,31,.7)}
    #tutCap{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483001;pointer-events:none;max-width:min(980px,92vw);display:none;align-items:center;gap:14px;padding:10px 20px;border-radius:14px;background:rgba(8,9,12,.88);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);color:#f4f5f7;font:600 17px -apple-system,Segoe UI,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+   .sp-url span{font-size:0}.sp-url span::after{content:'habit-planner-amber.vercel.app';font-size:13px}
    #tutCap b{color:#ff5a1f;letter-spacing:.08em;font-size:12px;text-transform:uppercase;white-space:nowrap}
    #tutCard{position:fixed;inset:0;z-index:2147483002;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;background:radial-gradient(circle at 30% 20%,#2a1208,#07080a 60%);color:#f4f5f7;font-family:-apple-system,Segoe UI,sans-serif;padding:60px}
    #tutCard h1{margin:0;font:900 64px "Arial Narrow",Impact,sans-serif;letter-spacing:.02em}
@@ -52,11 +53,45 @@ const PAGE_SCRIPT = `(() => {
   const mk = () => {
     if (document.getElementById('tutCursor')) return;
     document.head.appendChild(css);
-    document.body.insertAdjacentHTML('beforeend', '<svg id="tutCursor" viewBox="0 0 24 24" style="display:none"><path d="M3 2l16 9-7 2-3 7z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg><div id="tutRing"></div><div id="tutCap"><b></b><span></span></div><div id="tutCard"><small></small><h1></h1><p></p></div>');
+    // outside <body>: the sign-in screen hides every other child of the body
+    document.documentElement.insertAdjacentHTML('beforeend', '<svg id="tutCursor" viewBox="0 0 24 24" style="display:none"><path d="M3 2l16 9-7 2-3 7z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg><div id="tutRing"></div><div id="tutCap"><b></b><span></span></div><div id="tutCard"><small></small><h1></h1><p></p></div>');
     const cap = sessionStorage.getItem('tut_cap'); if (cap) { const [a, b] = JSON.parse(cap); window.__tut.caption(a, b); }
     const cur = sessionStorage.getItem('tut_cur'); if (cur) { const [x, y] = JSON.parse(cur); window.__tut.cursor(x, y); }
   };
   window.__tut = {
+    pane() { return document.querySelector('#view-today.active .sp-scroll') || document.querySelector('.main-content') || document.documentElement; },
+    top(y) { this.pane().scrollTop = y; },
+    // Scroll every box around the element until it is comfortably in view. Returns the vertical moves to animate.
+    plan(sel) {
+      const e = document.querySelector(sel), moves = [];
+      if (!e) return null;
+      let shift = 0;
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+        const c = getComputedStyle(a), box = a.getBoundingClientRect(), r = e.getBoundingClientRect();
+        if (/auto|scroll/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 1) {
+          const x = r.left + r.width / 2;
+          if (x < box.left + 20 || x > box.right - 20) a.scrollLeft += x - (box.left + box.width / 2);
+        }
+        if (/auto|scroll/.test(c.overflowY) && a.scrollHeight > a.clientHeight + 1) {
+          // Only the pane (or a dialog) is measured against the window; a box inside it may still be off screen at this point.
+          const y = r.top + r.height / 2 - shift, outer = a.matches('.main-content, .sp-scroll, .modal');
+          const lo = box.top + (outer ? 50 : 30), hi = outer ? Math.min(box.bottom, innerHeight - 80) - 30 : box.bottom - 30;
+          if (y < lo || y > hi) {
+            const to = Math.max(0, Math.min(a.scrollHeight - a.clientHeight, a.scrollTop + y - (lo + hi) / 2));
+            shift += to - a.scrollTop;
+            a.__tutTo = to; moves.push(a);
+          }
+        }
+      }
+      this.moves = moves.map((a) => [a, a.scrollTop, a.__tutTo]);
+      return moves.length;
+    },
+    move(k) { for (const [a, from, to] of this.moves) a.scrollTop = from + (to - from) * k; },
+    spot(sel) {
+      const e = document.querySelector(sel), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, clear: !!hit && (e === hit || e.contains(hit) || hit.contains(e)), over: hit ? hit.tagName + '.' + hit.className : 'nothing' };
+    },
     caption(label, text) { sessionStorage.setItem('tut_cap', JSON.stringify([label, text])); const c = document.getElementById('tutCap'); if (!c) return; c.querySelector('b').textContent = label; c.querySelector('span').textContent = text; c.style.display = label || text ? 'flex' : 'none'; },
     cursor(x, y) { sessionStorage.setItem('tut_cur', JSON.stringify([x, y])); const c = document.getElementById('tutCursor'); if (!c) return; c.style.display = 'block'; c.style.left = x + 'px'; c.style.top = y + 'px'; },
     ring(x, y, on) { const r = document.getElementById('tutRing'); r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.opacity = on ? 1 : 0; },
@@ -78,7 +113,7 @@ const PAGE_SCRIPT = `(() => {
 })();`;
 
 // ---------- frame capture ----------
-let frameNo = 0, scene = null, cursorPos = [640, 360];
+let frameNo = 0, scene = null, cursorPos = [720, 405];
 const snap = async (w = 1) => {
   const r = await send("Page.captureScreenshot", { format: "jpeg", quality: 90 });
   const f = path.join(FRAMES, `${String(frameNo++).padStart(5, "0")}.jpg`);
@@ -88,16 +123,12 @@ const snap = async (w = 1) => {
 const setCaption = (label, text) => js(`__tut.caption(${JSON.stringify(label)}, ${JSON.stringify(text)})`);
 const waitIdle = async (ms = 700) => sleep(ms);
 const center = async (sel) => {
-  // bring the element into the comfortable middle band of the viewport (smoothly, with frames), then return its centre
-  for (let i = 0; i < 2; i++) {
-    const p = await js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, vh: innerHeight, top: r.top, h: r.height }; })()`);
-    if (!p) throw new Error("missing element: " + sel + " | " + (await js("JSON.stringify({ m: state.selectedMonthId, view: state.activeView, modal: document.querySelector('#modalBackdrop').className })")));
-    if (p.y > 90 && p.y < p.vh - 130) return p;
-    const delta = p.y - p.vh * 0.45, start = await js("scrollY"), steps = 6;
-    for (let s = 1; s <= steps; s++) { await js(`scrollTo(0, ${start + (delta * s) / steps})`); await sleep(40); await snap(0.05); }
-    await sleep(150);
-  }
-  return js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  const q = JSON.stringify(sel);
+  const n = await js(`__tut.plan(${q})`);
+  if (n === null) throw new Error("missing element: " + sel + " | " + (await js("JSON.stringify({ m: state.selectedMonthId, view: state.activeView, modal: document.querySelector('#modalBackdrop').className })")));
+  if (n) for (let i = 1; i <= 6; i++) { await js(`__tut.move(${i / 6})`); await sleep(40); await snap(0.05); }
+  await sleep(150);
+  return js(`__tut.spot(${q})`);
 };
 const moveTo = async (x, y, steps = 5) => {
   const [x0, y0] = cursorPos;
@@ -119,6 +150,7 @@ const T = {
   who: (c) => js(`sessionStorage.setItem('tut_who', ${JSON.stringify(c)})`),
   click: async (sel, { w = 0.7 } = {}) => {
     const p = await center(sel);
+    if (!p.clear) throw new Error(`cannot click ${sel}: covered by ${p.over}`);
     await moveTo(p.x, p.y);
     await js(`__tut.ring(${p.x}, ${p.y}, true)`); await snap(0.25);
     for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 });
@@ -141,11 +173,11 @@ const T = {
   },
   blur: async (w = 0.6) => { await js("document.activeElement && document.activeElement.blur()"); await sleep(700); await snap(w); },
   scroll: async (y, w = 0.9) => {
-    const start = await js("scrollY"), steps = 10;
-    for (let s = 1; s <= steps; s++) { await js(`scrollTo(0, ${start + ((y - start) * s) / steps})`); await sleep(35); await snap(0.07); }
+    const start = await js("__tut.pane().scrollTop"), steps = 10;
+    for (let s = 1; s <= steps; s++) { await js(`__tut.top(${start + ((y - start) * s) / steps})`); await sleep(35); await snap(0.07); }
     await snap(w);
   },
-  tab: async (view) => { await T.click(`.nav-tab[data-view="${view}"]`); await sleep(300); await js("scrollTo(0,0)"); await snap(0.8); },
+  tab: async (view) => { await T.click(`.nav-tab[data-view="${view}"]`); await sleep(300); await js("__tut.top(0)"); await snap(0.8); },
   expect: async (cond, msg) => { if (!(await js(cond))) throw new Error("EXPECTATION FAILED: " + msg + " | " + (await js("JSON.stringify({ n: state.data && state.data.months.length, overlay: !!document.querySelector('#authOverlay'), url: location.href })"))); },
 };
 
@@ -209,7 +241,7 @@ S("tasks", async () => {
   await T.click(`#monthCalGrid [data-date="2026-12-18"] .cal-add`);
   await T.type(`#monthCalGrid [data-date="2026-12-18"] .cal-add-input`, "Call the dentist");
   await T.enter();
-  await js("scrollTo(0,0)"); await T.hold(0.8);
+  await js("__tut.top(0)"); await T.hold(0.8);
   await T.type("#monthTasksChecklistCard .plan-inline-add", "Renew gym membership");
   await T.enter();
   await T.tab("week");
@@ -232,7 +264,7 @@ S("add-month", async () => {
 });
 
 S("switch-account", async () => {
-  T.say("Now let us look at a planner after a few weeks of use. Sign out from the top right, and sign in to a busy account.");
+  T.say("Now let us look at a planner after a few weeks of use. Sign out at the bottom of the sidebar, and sign in to a busy account.");
   await setCaption("", "");
   await T.click("#btnSignOut"); await sleep(1500);
   await T.card("A FEW WEEKS LATER", "A <span>BUSY</span> PLANNER", "The same app, with a few weeks of habits, tasks and goals filled in.", 3);
@@ -244,14 +276,36 @@ S("switch-account", async () => {
 });
 
 S("today", async () => {
-  T.say("The Today page is your dashboard. It shows the date, a ring for how much of today you have finished, a greeting, and what is coming up next.");
-  await setCaption("6. Today", "Your dashboard: date, progress ring, and what is next.");
+  T.say("The Today page is your dashboard. A greeting and what is next, tiles for the day's goals, your sleep and streaks, and on the right, today's score and your habits. The sidebar takes you to every page.");
+  await setCaption("6. Today", "Your dashboard: the day at a glance, with score and habits on the right.");
+  await T.tab("today");
   await T.hold(3.5);
+});
+
+S("top-bar", async () => {
+  T.say("On a wide screen there is a bar across the top. It folds the sidebar away, and takes you back and forward between pages. The A A button changes the colour and the tilt of the panels. Click the address to search your tasks, habits and goals. The plus, or the letter N, adds a task for any day. You can also reload, copy a link to the page, and list all pages.");
+  await setCaption("7. The top bar", "Sidebar, back, view settings, search, new task and more.");
+  await T.click('.sp-dock [data-do="side"]', { w: 1 });
+  await T.click('.sp-dock [data-do="side"]');
+  await T.tab("week");
+  await T.click('.sp-dock [data-do="back"]');
+  await T.click('.sp-dock [data-do="view"]', { w: 1 });
+  await T.click('.sp-dock [data-curve-id="flat"]', { w: 1 });
+  await T.click('.sp-dock [data-curve-id="curved"]');
+  await T.click('.sp-dock [data-do="view"]', { w: 0.3 });
+  await T.type(".sp-dock .sp-url", "dentist", { w: 1.5 });
+  await T.click('.sp-dock [data-hit="0"]', { w: 1.2 });
+  await T.click("#modalClose");
+  await T.click('.sp-dock [data-do="new"]');
+  await T.type("#dockTaskTitle", "Water the garden");
+  await T.click("#dockTaskSave");
+  await T.expect("state.data.months.some((m) => (m.tasks_by_date['2026-12-18'] || []).some((t) => t.title === 'Water the garden'))", "task from the top bar");
+  await T.hold(1);
 });
 
 S("clear-head", async () => {
   T.say("Clear your head. Type anything on your mind, one thought per line. A line with a time becomes a scheduled task, a line starting with done marks something finished, and the microphone lets you speak. Press Sort it, and everything lands in the right place.");
-  await setCaption("7. Clear your head", "One thought per line. Add a time to schedule it. Then press Sort it.");
+  await setCaption("8. Clear your head", "One thought per line. Add a time to schedule it. Then press Sort it.");
   await T.type("#clearInput", "buy flowers\ncall the bank 4pm", { w: 1 });
   await T.click("#btnSortIt");
   await T.hold(1.5);
@@ -259,7 +313,7 @@ S("clear-head", async () => {
 
 S("plan", async () => {
   T.say("Today's Plan lists your tasks, grouped by the time in the title. Tick a task when it is done, or press the cross to delete it. Add something quickly in the box underneath. Top 3 is for the three things that matter most today.");
-  await setCaption("8. Plan and Top 3", "Tick tasks off, add more, and pick your three priorities.");
+  await setCaption("9. Plan and Top 3", "Tick tasks off, add more, and pick your three priorities.");
   await T.click("#todayPlan [data-act=task-toggle]");
   await T.type("#inlineTaskAdd", "Lunch with Sam 1pm");
   await T.enter();
@@ -270,7 +324,7 @@ S("plan", async () => {
 
 S("vitals", async () => {
   T.say("Below that are your daily vitals. Tap plus for each glass of water, adjust last night's sleep, and log minutes of movement. Each has a goal, and the sleep card shows your last seven nights.");
-  await setCaption("9. Water, sleep, move", "Tap + to log. Each card shows progress toward a daily goal.");
+  await setCaption("10. Water, sleep, move", "Tap + to log. Each card shows progress toward a daily goal.");
   await T.scroll(360, 0.5);
   await T.click("#todayWater [data-act=vital][data-d='1']");
   await T.click("#todaySleep [data-act=vital][data-d='0.5']");
@@ -279,8 +333,8 @@ S("vitals", async () => {
 });
 
 S("habits-today", async () => {
-  T.say("Your habits for the month appear here with the last seven days and your current streak. Tick one when you have done it today. The reading card tracks pages and the book you are on.");
-  await setCaption("10. Habits and reading", "Tick today's habits and watch the streaks grow. Log your pages.");
+  T.say("Your habits for the month sit on the right, with how many days you have done each one and your current streak. Tick one when you have done it today. The reading card tracks pages and the book you are on.");
+  await setCaption("11. Habits and reading", "Tick today's habits and watch the streaks grow. Log your pages.");
   await T.scroll(720, 0.4);
   await T.click("#todayHabits [data-act=habit-toggle]:not(.done)");
   await T.click("#todayReading [data-act=vital][data-d='5']");
@@ -289,7 +343,7 @@ S("habits-today", async () => {
 
 S("checkin", async () => {
   T.say("Check in with yourself: pick your mood and your energy from five levels. Then write one line about what mattered most today. Past lines are kept just below.");
-  await setCaption("11. Check-in", "Mood, energy, and one line a day.");
+  await setCaption("12. Check-in", "Mood, energy, and one line a day.");
   await T.click("#todayCheckin [data-k=mood][data-v=Great]");
   await T.click("#todayCheckin [data-k=energy][data-v=High]");
   await T.scroll(1120, 0.3);
@@ -300,7 +354,7 @@ S("checkin", async () => {
 
 S("list-quests", async () => {
   T.say("The List holds things that are not tied to a day. Streaks shows your longest runs. Side quests are small bonus challenges, from daily wins to seven day sprints, that earn experience points.");
-  await setCaption("12. The List, streaks, quests", "Undated to-dos, your best streaks, and bonus side quests.");
+  await setCaption("13. The List, streaks, quests", "Undated to-dos, your best streaks, and bonus side quests.");
   await T.type("#todayList [data-enter=list-add]", "Book a health check");
   await T.enter();
   await T.scroll(1500, 0.5);
@@ -310,7 +364,7 @@ S("list-quests", async () => {
 
 S("week", async () => {
   T.say("The Week page shows weekly tasks in one column per week, plus a column for others. Choose a week from the menu to focus on it, tick tasks off, and watch the ring and percentages update.");
-  await setCaption("13. Week", "Weekly tasks by week. Filter with Select Week.");
+  await setCaption("14. Week", "Weekly tasks by week. Filter with Select Week.");
   await T.tab("week");
   await T.click("#weekly6Col .wk-col:nth-child(2) .circle-chk");
   await js(`(() => { const s = document.querySelector('#weekSelectDrop'); s.value = 'WEEK 2'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -321,7 +375,7 @@ S("week", async () => {
 
 S("year", async () => {
   T.say("The Year page zooms out. Every year you track gets its own section, newest first. Choose a word for each year, rate the areas of your life on the life wheel, and see every day of the year as a heat map of how much you got done.");
-  await setCaption("14. The year", "One section per year, newest first: word, life wheel, daily heat map.");
+  await setCaption("15. The year", "One section per year, newest first: word, life wheel, daily heat map.");
   await T.tab("year");
   await T.hold(2.5);
   await T.scroll(520, 2.5);
@@ -329,8 +383,8 @@ S("year", async () => {
 
 S("day-popup", async () => {
   T.say("Every square in the heat map is a button. Click a day to open its dashboard. Summary shows the day at a glance. Switch to Detail for every habit, task and note. And below, the same date in earlier years, with arrows showing whether you did better or worse than the year before.");
-  await setCaption("15. Open any day", "Click a square: Summary or Detail, plus the same day in earlier years.");
-  await js("scrollTo(0, 420)");
+  await setCaption("16. Open any day", "Click a square: Summary or Detail, plus the same day in earlier years.");
+  await js("__tut.top(420)");
   await T.click('.year-section[data-year="2026"] .yd-cell[data-date="2026-12-18"]');
   await T.expect("document.querySelector('#modalBackdrop').classList.contains('open')", "day popup open");
   await T.hold(2.5);
@@ -343,12 +397,12 @@ S("day-popup", async () => {
   await T.click('[data-day-open="2025-12-18"]');
   await T.hold(2.5);
   await T.click("#modalClose");
-  await js("scrollTo(0, 0)"); await sleep(300);
+  await js("__tut.top(0)"); await sleep(300);
 });
 
 S("month", async () => {
   T.say("The Month page begins with six tiles: a daily summary, a wave showing how consistent you were each day, your daily tasks, monthly tasks, and the month's overall accomplishment. Below is the daily tasks calendar, where each day sits under its real weekday, starting on Monday. Tick tasks, or press plus to add one.");
-  await setCaption("16. Month overview", "Summary tiles, a consistency wave, and a real calendar of your daily tasks.");
+  await setCaption("17. Month overview", "Summary tiles, a consistency wave, and a real calendar of your daily tasks.");
   await T.tab("matrix");
   await T.click("#tabCalendar");
   await T.hold(2);
@@ -359,8 +413,8 @@ S("month", async () => {
 
 S("matrix", async () => {
   T.say("Slide across to the Day Habit Matrix. At the top are your ten most and ten least consistent habits. Below, every habit has a row, every day has a column, with the weekday letter above each date. Click a square to tick that day, and see the total and percentage at the end of the row.");
-  await setCaption("17. Day habit matrix", "Top 10 most and least consistent, then every habit, every day.");
-  await js("scrollTo(0,0)");
+  await setCaption("18. Day habit matrix", "Top 10 most and least consistent, then every habit, every day.");
+  await js("__tut.top(0)");
   await T.click("#tabMatrix");
   await T.hold(2);
   await T.scroll(520, 1);
@@ -368,9 +422,34 @@ S("matrix", async () => {
   await T.hold(2);
 });
 
+S("edit", async () => {
+  T.say("Changed your mind? Press the pencil to edit. A habit can get a new name, and a new number of days for the month. Renaming keeps your streak. Daily, monthly and weekly tasks have the same pencil, so you can reword them without deleting anything.");
+  await setCaption("19. Edit anything", "The pencil edits habit names and goals, and daily, monthly and weekly tasks.");
+  await js("__tut.top(0)");
+  await T.click("#habitMatrix tbody tr:first-child .habit-edit", { w: 1 });
+  const name = (await js("document.querySelector('#heName').value")) + " (30 min)";
+  await T.type("#heName", name, { clear: true });
+  await T.type("#heGoal", "20", { clear: true });
+  await T.click("#heSave", { w: 1.2 });
+  await T.expect(`state.data.months.some((m) => m.habits.some((h) => h.name === ${JSON.stringify(name)} && h.goal === 20))`, "habit edited");
+  const retitle = async (btn, title) => {
+    await T.click(btn);
+    await T.type("#teTitle", title, { clear: true });
+    await T.click("#teSave", { w: 1 });
+    await T.expect(`JSON.stringify(state.data.months).includes(${JSON.stringify(title)})`, "task edited: " + title);
+  };
+  await T.click("#tabCalendar");
+  await retitle(`#monthCalGrid [data-date="2026-12-18"] .cal-acts .habit-edit`, "Call the dentist at 3pm");
+  await js("__tut.top(0)");
+  await retitle("#monthTasksChecklistCard .habit-edit", "Renew the gym membership");
+  await T.tab("week");
+  await retitle("#weekly6Col .wk-col:nth-child(2) .habit-edit", "Plan the week ahead");
+  await T.hold(1.5);
+});
+
 S("goals", async () => {
   T.say("Goals are your bigger plans. Each goal has an area of life, a reward, a deadline and steps you tick off. Press the status to move a goal along, or press New Goal to add one.");
-  await setCaption("18. Goals", "Steps, rewards and deadlines for the bigger picture.");
+  await setCaption("20. Goals", "Steps, rewards and deadlines for the bigger picture.");
   await T.tab("goals");
   await T.hold(1.5);
   await T.click("#goalsGrid .bento:first-child .circle-chk:not(.done)");
@@ -384,7 +463,7 @@ S("goals", async () => {
 
 S("remove", async () => {
   T.say("Everything you add can be removed. Tasks go with one click on the cross. Habits, goals and quests ask you first, so nothing disappears by accident.");
-  await setCaption("19. Removing things", "Tasks: one click. Habits, goals and quests: you are asked first.");
+  await setCaption("21. Removing things", "Tasks: one click. Habits, goals and quests: you are asked first.");
   await T.tab("today");
   await T.click("#todayPlan [data-act=task-delete]");
   await T.click("#todayHabits [data-act=habit-remove]");
@@ -394,8 +473,8 @@ S("remove", async () => {
 });
 
 S("themes", async () => {
-  T.say("Make it yours. The palette button switches between five themes. The sync button lets you download a backup of all your data, or export the whole planner as a single file you can keep.");
-  await setCaption("20. Themes and backup", "Five themes, plus a JSON backup and a single-file export.");
+  T.say("Make it yours. Appearance, in the sidebar, switches between five colour themes. Sync and export lets you download a backup of all your data, or export the whole planner as a single file you can keep.");
+  await setCaption("22. Themes and backup", "Five themes, plus a JSON backup and a single-file export.");
   for (const n of [3, 4, 1]) {  // blue, green, back to the default orange (picking a theme closes the picker)
     await T.click("#btnThemeModal");
     await T.hold(0.8);
@@ -409,10 +488,16 @@ S("themes", async () => {
 
 S("privacy", async () => {
   T.say("Your planner is saved to your Google account on the site, so you can open it from any device. Other people who sign in see only their own planner, never yours. When you are done, press the sign out button.");
-  await setCaption("21. Private and synced", "Saved to your account, available on any device. Sign out any time.");
+  await setCaption("23. Private and synced", "Saved to your account, available on any device. Sign out any time.");
   await T.hold(2.5);
   await T.click("#btnSignOut"); await sleep(1500);
   await T.hold(1.5);
+});
+
+S("install", async () => {
+  T.say("You can also install it like an app. On an Android phone or tablet, open the site in Chrome, open the menu, and choose Install app. On an iPhone or iPad, open it in Safari, press Share, then Add to Home Screen. It needs an internet connection.");
+  await setCaption("", "");
+  await T.card("INSTALL IT", "ADD IT TO YOUR <span>HOME SCREEN</span>", "Android: Chrome menu, then Install app.   iPhone or iPad: Safari, Share, then Add to Home Screen.", 4);
 });
 
 S("outro", async () => {
@@ -431,7 +516,7 @@ try {
   ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.rej(new Error(JSON.stringify(d.error))) : p.res(d.result); } };
   await send("Runtime.enable"); await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1.5, mobile: false });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 810, deviceScaleFactor: 4 / 3, mobile: false });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: PAGE_SCRIPT });
 
   const done = [];
