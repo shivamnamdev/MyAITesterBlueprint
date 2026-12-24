@@ -24,6 +24,7 @@ import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
 import goalmap  # noqa: E402
 import goal_actions  # noqa: E402
+import finance  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
 import device_ingest  # noqa: E402
@@ -656,6 +657,16 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 except LookupError as err:
                     self._send_json(404, {"error": str(err)})
                     return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/finance":
+                try:
+                    finance.apply(data, body)
                 except ValueError as err:
                     self._send_json(400, {"error": str(err)})
                     return

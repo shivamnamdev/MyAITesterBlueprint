@@ -57,7 +57,9 @@
   function draw() {
     const box = $("#goalMap"), showMap = view() === "map";
     $$("#goalViewSwitch [data-goalview]").forEach((b) => b.classList.toggle("active", b.dataset.goalview === view()));
-    $("#goalsGrid").hidden = showMap;
+    $("#goalsGrid").hidden = view() !== "cards";
+    $("#financeView").hidden = view() !== "money";
+    if (view() === "money") drawFinance();
     box.hidden = !showMap;
     if (!showMap || !box.offsetWidth) return;
     const areas = kids(null), loose = goals().filter((g) => !placed(g)), narrow = box.clientWidth < NARROW;
@@ -111,7 +113,8 @@
         <div class="gm-inline"><input class="input" id="gmGoalInput" maxlength="200" required/><select class="input" id="gmTerm">${termOptions("short")}</select><button class="btn-sort" type="submit">Add goal</button></div></form>
       ${nameForm("gmSub", "Add a branch under it", "", "Add branch")}
       ${nameForm("gmName", "Rename", n.title, "Save")}
-      <button type="button" class="pill-act" id="gmDelete">Delete branch…</button>`);
+      ${/^finances?$/i.test(pathName(n).split(" › ")[0]) ? `<button type="button" class="btn-sort" id="gmMoney">Monthly numbers</button> ` : ""}<button type="button" class="pill-act" id="gmDelete">Delete branch…</button>`);
+    if ($("#gmMoney")) $("#gmMoney").onclick = () => { localStorage.setItem("nap_goalview", "money"); closeModal(); renderGoals(); };
     onSubmit("#gmGoal", async () => {
       const title = $("#gmGoalInput").value.trim();
       if (!title) return;

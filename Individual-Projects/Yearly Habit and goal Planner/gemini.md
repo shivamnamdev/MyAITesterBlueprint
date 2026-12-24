@@ -69,6 +69,7 @@
       "notes": "Free text from the sheet (may be empty)"
     }
   ],
+  "finances": { "2026-12": { "income": { "projected": 0, "real": 0 }, "expenditure": {}, "saving": {} } },
   "goalmap": { "title": "Life Plan", "nodes": [ { "id": "gm-1", "parent": null, "title": "Health" } ] },
   "goals": [
     {
