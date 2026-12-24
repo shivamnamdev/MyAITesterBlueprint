@@ -819,13 +819,13 @@ function showSyncModal() {
 function showAddHabitModal() {
   openModal("Add Habit", `
     <div class="form-group"><label>Name</label><input class="input" id="newHabitName" placeholder="e.g. Read 20 pages"/></div>
-    <div class="form-group"><label>Monthly Goal</label><input class="input" id="newHabitGoal" type="number" value="30"/></div>
+    <div class="form-group"><label>Days to do it this month (blank = every day)</label><input class="input" id="newHabitGoal" type="number" min="1" placeholder="Every day"/></div>
     <button class="btn-sort" id="saveHabitBtn">Add Habit</button>
   `);
   $("#saveHabitBtn").onclick = async () => {
     const name = $("#newHabitName").value.trim();
     if (!name) return;
-    const res = await api("/api/habit/add", "POST", { month_id: state.selectedMonthId, name, goal: parseInt($("#newHabitGoal").value, 10) || 30 });
+    const res = await api("/api/habit/add", "POST", { month_id: state.selectedMonthId, name, goal: parseInt($("#newHabitGoal").value, 10) || undefined });
     state.data = res.data;
     closeModal();
     renderAll();

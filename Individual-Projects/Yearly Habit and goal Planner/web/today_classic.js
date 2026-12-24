@@ -283,6 +283,7 @@
               <span class="t-title clip" title="${esc(h.name)}">${esc(h.name)}</span>
               <span class="t-trail">${trail}</span>
               <span class="t-days ${s ? "" : "zero"}">${s}d</span>
+              <button class="habit-edit" data-act="habit-edit" data-id="${esc(h.id)}" aria-label="Edit habit" title="Edit name and goal">✎</button>
               <button class="t-x" data-act="habit-remove" data-id="${esc(h.id)}" aria-label="Remove habit">×</button>
             </div>`;
         }).join("") || `<div class="t-empty">No habits for this month.</div>`}
@@ -374,6 +375,7 @@
     "task-delete": (el) => post("/api/task/delete", { month_id: monthId(), date: todayIso(), task_id: el.dataset.id }),
     "habit-toggle": (el) => post("/api/habit/toggle", { month_id: monthId(), habit_id: el.dataset.id, day_index: new Date().getDate() - 1 }),
     "list-toggle": (el) => post("/api/monthly_task/toggle", { month_id: monthId(), task_id: el.dataset.id }),
+    "habit-edit": (el) => editHabit(monthId(), el.dataset.id),
     "habit-remove": (el) => removeHabit(monthId(), el.dataset.id),
     "list-remove": (el) => removeMonthlyTask(monthId(), el.dataset.id),
     "quest-remove": (el) => removeQuest(el.dataset.id),

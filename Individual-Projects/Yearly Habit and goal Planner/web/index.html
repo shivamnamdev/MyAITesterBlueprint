@@ -10,6 +10,7 @@
   <script>var DASH_FILES = { classic: "today_classic", focus: "today", tiles: "today_tiles", custom: "today_custom" }; window.NAP_DASH = Object.prototype.hasOwnProperty.call(DASH_FILES, localStorage.getItem("nap_dash")) ? localStorage.getItem("nap_dash") : "focus"; document.write('<link rel="stylesheet" href="/' + DASH_FILES[NAP_DASH] + '.css" />');</script>
   <link rel="stylesheet" href="/dash.css" />
   <link rel="stylesheet" href="/glass.css" />
+  <link rel="stylesheet" href="/tablet.css" />
 </head>
 <body class="glass" data-view="today">
   <header class="topbar">
@@ -190,6 +191,7 @@
   <script src="/optimistic.js"></script>
   <script src="/app.js"></script>
   <script src="/remove.js"></script>
+  <script src="/habit_edit.js"></script>
   <script src="/tiles_logic.js"></script>
   <script>document.write('<script src="/' + DASH_FILES[NAP_DASH] + '.js"><\/script>');</script>
   <script src="/glass.js"></script>
