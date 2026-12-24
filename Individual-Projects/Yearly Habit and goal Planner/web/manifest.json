@@ -1,10 +1,16 @@
 {
-  "name": "APEX // Yearly Habit & Goal Command Center",
-  "short_name": "APEX Planner",
+  "id": "/",
+  "name": "Not Another Planner",
+  "short_name": "Planner",
+  "description": "Your habits, tasks and goals for the year.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#090b0f",
-  "theme_color": "#ff3b30",
-  "description": "Aggressive goal-driven yearly habit, task, energy, and quest planner."
+  "background_color": "#07080a",
+  "theme_color": "#ff5a1f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
-
