@@ -69,9 +69,12 @@
       "notes": "Free text from the sheet (may be empty)"
     }
   ],
+  "goalmap": { "title": "Life Plan", "nodes": [ { "id": "gm-1", "parent": null, "title": "Health" } ] },
   "goals": [
     {
       "id": "g-1",
+      "node_id": "gm-1",
+      "term": "long",
       "title": "PAY OFF CREDIT CARD DEBT",
       "area": "💰 Finances",
       "reward": "Go on a weekend getaway",

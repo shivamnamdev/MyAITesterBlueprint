@@ -701,7 +701,7 @@ function renderGoals() {
             <div style="font-weight:900;font-size:16px">${escapeHtml(g.title)}</div>
             <div class="bento-sub">${escapeHtml(g.area)} • 🏆 ${escapeHtml(g.reward || "Reward")}</div>
           </div>
-          <div class="rm-group"><button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoal('${g.id}')">×</button></div>
+          <div class="rm-group"><button class="habit-edit" type="button" aria-label="Edit goal" title="Edit" onclick="editGoal('${g.id}')">✎</button><button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoal('${g.id}')">×</button></div>
         </div>
         <div class="thin-bar" style="margin:8px 0"><div class="thin-bar-fill" style="width:${p}%"></div></div>
         <div class="bento-sub" style="margin-bottom:8px">${done}/${g.steps.length} steps (${p}%)</div>
