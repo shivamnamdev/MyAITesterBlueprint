@@ -18,3 +18,9 @@ UI: a pencil button next to each habit (Month habit matrix, Today habit lists) o
 - Height up to 760px: smaller top and bottom margins and a tighter sidebar.
 - Calendar: a day column is never narrower than 112px; the card scrolls sideways instead.
 - Touch screens (no hover): edit and remove buttons stay visible.
+
+## Editing a task (daily, weekly, monthly)
+`POST /api/task/update {month_id, date, task_id, title}`, `/api/weekly_task/update {month_id, week_key, task_id, title}`, `/api/monthly_task/update {month_id, task_id, title}`
+- Only the title changes; the done tick and id stay. Blank titles are refused.
+- Daily tasks are merged from Excel by title, so a rename tombstones `date|old title` and clears `date|new title`. Weekly and monthly tasks of an existing month are never merged, so they need no tombstone.
+- UI: the same pencil button, next to every task.

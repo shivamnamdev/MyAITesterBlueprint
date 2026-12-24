@@ -44,3 +44,29 @@ class UpdateHabitTests(unittest.TestCase):
         self.assertEqual(self.habit, before)
         with self.assertRaises(LookupError):
             server.update_habit(self.data, {"month_id": self.last["id"], "habit_id": "nope"})
+
+
+class UpdateTaskTests(unittest.TestCase):
+    def setUp(self):
+        self.data = make_data()
+        self.month = self.data["months"][-1]
+        self.mid = self.month["id"]
+        self.date = f"{self.mid}-01"
+        self.month["tasks_by_date"] = {self.date: [{"id": "d1", "title": "Old", "done": True}]}
+        self.month["weekly_tasks"] = {"WEEK 1": [{"id": "w1", "title": "Old", "done": False}]}
+        self.month["monthly_tasks"] = [{"id": "m1", "title": "Old", "done": False}]
+
+    def test_renames_each_kind_and_keeps_tick(self):
+        for kind, tid in (("task", "d1"), ("weekly_task", "w1"), ("monthly_task", "m1")):
+            server.update_task(self.data, kind, {"month_id": self.mid, "date": self.date, "week_key": "WEEK 1", "task_id": tid, "title": " New "})
+        self.assertEqual(self.month["tasks_by_date"][self.date][0], {"id": "d1", "title": "New", "done": True})
+        self.assertEqual(self.month["weekly_tasks"]["WEEK 1"][0]["title"], "New")
+        self.assertEqual(self.month["monthly_tasks"][0]["title"], "New")
+        self.assertIn(f"{self.date}|Old", self.data["deleted"]["tasks"])
+
+    def test_blank_or_unknown_changes_nothing(self):
+        with self.assertRaises(ValueError):
+            server.update_task(self.data, "monthly_task", {"month_id": self.mid, "task_id": "m1", "title": "  "})
+        with self.assertRaises(LookupError):
+            server.update_task(self.data, "task", {"month_id": self.mid, "date": "nope", "task_id": "d1", "title": "x"})
+        self.assertEqual(self.month["monthly_tasks"][0]["title"], "Old")

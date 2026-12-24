@@ -8,7 +8,7 @@
       <div class="cal-task">
         <button class="circle-chk ${t.done ? "done" : ""}" type="button" aria-label="Toggle" onclick="toggleTask('${month.id}','${dKey}','${t.id}')">✓</button>
         <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span>
-        <button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button>
+        <span class="cal-acts"><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('task','${month.id}','${t.id}','${dKey}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button></span>
       </div>`;
   }
 

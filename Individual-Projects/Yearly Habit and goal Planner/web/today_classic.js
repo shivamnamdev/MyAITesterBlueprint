@@ -207,6 +207,7 @@
           <span class="t-time">${at ? at.label : ""}</span>
           <span class="t-dot"></span>
           <span class="t-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
+          <button class="habit-edit" data-act="task-edit" data-id="${esc(t.id)}" aria-label="Edit task" title="Edit">✎</button>
           <button class="t-x" data-act="task-delete" data-id="${esc(t.id)}" aria-label="Delete task">×</button>
           ${chk(t.done, "task-toggle", `data-id="${esc(t.id)}"`)}
         </div>`).join("")}`).join("");
@@ -322,6 +323,7 @@
           <div class="t-row">
             ${chk(t.done, "list-toggle", `data-id="${esc(t.id)}"`)}
             <span class="t-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
+            <button class="habit-edit" data-act="list-edit" data-id="${esc(t.id)}" aria-label="Edit task" title="Edit">✎</button>
             <button class="t-x" data-act="list-remove" data-id="${esc(t.id)}" aria-label="Remove from the list">×</button>
           </div>`).join("") || `<div class="t-empty">Things to get to this month, no date needed.</div>`}
       </div>
@@ -375,6 +377,8 @@
     "task-delete": (el) => post("/api/task/delete", { month_id: monthId(), date: todayIso(), task_id: el.dataset.id }),
     "habit-toggle": (el) => post("/api/habit/toggle", { month_id: monthId(), habit_id: el.dataset.id, day_index: new Date().getDate() - 1 }),
     "list-toggle": (el) => post("/api/monthly_task/toggle", { month_id: monthId(), task_id: el.dataset.id }),
+    "task-edit": (el) => editTask("task", monthId(), el.dataset.id, todayIso()),
+    "list-edit": (el) => editTask("monthly_task", monthId(), el.dataset.id),
     "habit-edit": (el) => editHabit(monthId(), el.dataset.id),
     "habit-remove": (el) => removeHabit(monthId(), el.dataset.id),
     "list-remove": (el) => removeMonthlyTask(monthId(), el.dataset.id),

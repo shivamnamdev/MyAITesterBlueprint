@@ -41,3 +41,8 @@
 #view-today #todayHabits .t-habit { gap: 6px; }
 #view-today #todayHabits .t-habit .t-title { white-space: normal; overflow-wrap: break-word; }
 #view-today #todayHabits .habit-edit, #view-today #todayHabits .t-x { width: 24px; padding: 0; }
+
+/* Task rows carry an edit button too. */
+.cal-acts { display: flex; flex-direction: column; flex: none; align-items: center; }
+.cal-acts .habit-edit { width: 22px; height: 22px; font-size: 12px; }
+.check-left .habit-edit, #view-today .t-plan-row .habit-edit, #view-today #todayList .habit-edit { width: 26px; height: 26px; padding: 0; }
