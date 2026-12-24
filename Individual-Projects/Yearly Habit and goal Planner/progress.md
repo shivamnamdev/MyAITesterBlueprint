@@ -165,3 +165,7 @@
 ## 2026-12-24: habits and tasks from a goal, step 2 (SOP 18)
 - Goal actions (daily habit, weekly, monthly, yearly task) create linked items from this month on and in new months. `tools/goal_actions.py`, `POST /api/goal/action`, `web/goal_actions.js`.
 - Checked in headless Chrome with sample data; not on a real device. Next: finance numbers.
+
+## 2026-12-24: monthly money, step 3 (SOP 19)
+- Goals tab → Money: projected and real income, expenditure, saving per month, with differences and year totals. `tools/finance.py`, `POST /api/finance`, `web/finance.js`.
+- Checked in headless Chrome with sample figures; not on a real device.
