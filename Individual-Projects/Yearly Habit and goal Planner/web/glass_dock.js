@@ -1,6 +1,6 @@
 /* The floating top bar (SOP 14d): sidebar, history, view settings, search, reload, link, new task, tabs. */
 (() => {
-  const VIEWS = [["today", "today", "☀", "Today"], ["week", "week", "▦", "Week"], ["year", "year", "◎", "Year"], ["matrix", "month", "▤", "Month"], ["goals", "goals", "⚑", "Goals"]];
+  const VIEWS = [["today", "today", "☀", "Today"], ["week", "week", "▦", "Week"], ["matrix", "month", "▤", "Month"], ["year", "year", "◎", "Annual"], ["goals", "goals", "⚑", "Life"]];
   const PALETTES = [["orange", "Obsidian Orange", "#d08a58"], ["pink", "Neon Magenta", "#b9739c"], ["blue", "Electric Blue", "#c4a07a"], ["green", "Cyber Emerald", "#6fa486"], ["light", "Warm Paper Light", "#d9cec1"]];
   const slug = (v) => (VIEWS.find((x) => x[0] === v) || VIEWS[0])[1];
   const fromHash = () => (VIEWS.find((x) => `#${x[1]}` === location.hash) || [])[0];
