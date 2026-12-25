@@ -22,10 +22,15 @@ DATA_FILE = BASE_DIR / "data" / "planner_data.json"
 sys.path.insert(0, str(TOOLS_DIR))
 import parse_workbook  # noqa: E402
 import command_parser  # noqa: E402
+import goalmap  # noqa: E402
+import goal_actions  # noqa: E402
+import finance  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
+import yearplan  # noqa: E402
 import device_ingest  # noqa: E402
 import device_tokens  # noqa: E402
+import dashboard_prefs  # noqa: E402
 import store as storemod  # noqa: E402
 import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
@@ -41,6 +46,19 @@ def device_token_store() -> "device_tokens.DeviceTokens":
     if cloud_mode():
         return device_tokens.DeviceTokens(device_tokens.UpstashBackend())
     return device_tokens.DeviceTokens(device_tokens.FileBackend(DATA_FILE.parent / "device_tokens.json"))
+
+
+def local_first_name() -> str:
+    """Local mode has no sign-in: use PLANNER_USER_NAME, else the computer account's full name (SOP 20)."""
+    full = os.environ.get("PLANNER_USER_NAME", "").strip()
+    if not full:
+        try:
+            import getpass
+            import pwd
+            full = pwd.getpwnam(getpass.getuser()).pw_gecos.split(",")[0].strip()
+        except (ImportError, KeyError, OSError):
+            full = ""
+    return full.split()[0][:40] if full else ""
 
 
 def cloud_mode() -> bool:
@@ -82,6 +100,75 @@ def bury(data: dict[str, Any], kind: str, key: str) -> None:
     lst = data.setdefault("deleted", {}).setdefault(kind, [])
     if key not in lst:
         lst.append(key)
+
+
+def update_habit(data: dict[str, Any], body: dict[str, Any]) -> None:
+    """Change a habit's name and/or monthly goal (SOP 15). Validates everything before changing anything."""
+    mid = body.get("month_id")
+    month = next((m for m in data["months"] if m["id"] == mid), None)
+    habit = next((h for h in month["habits"] if h["id"] == body.get("habit_id")), None) if month else None
+    if habit is None:
+        raise LookupError("Habit not found")
+
+    goal = habit.get("goal")
+    if "goal" in body:
+        raw = body["goal"]
+        try:
+            goal = month["days_in_month"] if raw in (None, "") else int(raw)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("Goal must be a number of days") from None
+        goal = max(1, min(goal, month["days_in_month"]))
+
+    old = habit["name"]
+    new = old
+    if "name" in body:
+        new = str(body["name"] or "").strip()
+        if not new:
+            raise ValueError("Habit name required")
+
+    targets = [(month, habit)]
+    if new != old:
+        if body.get("all_months", True):
+            targets += [(m, h) for m in data["months"] if m is not month for h in m["habits"] if h["name"] == old]
+        for m, h in targets:
+            if any(x is not h and x["name"].casefold() == new.casefold() for x in m["habits"]):
+                raise ValueError(f"{m.get('label', m['id'])} already has a habit called {new}")
+
+    habit["goal"] = goal
+    if new == old:
+        return
+    for m, h in targets:
+        h["name"] = new
+        bury(data, "habits", f"{m['id']}|{old}")
+        buried = data["deleted"]["habits"]
+        if f"{m['id']}|{new}" in buried:
+            buried.remove(f"{m['id']}|{new}")
+    if body.get("all_months", True):  # Today tiles point at a habit by name
+        for tile in (data.get("vitals", {}).get("prefs", {}) or {}).get("tiles", []) or []:
+            if tile.get("param") == old:
+                tile["param"] = new
+
+
+def update_task(data: dict[str, Any], kind: str, body: dict[str, Any]) -> None:
+    """Change the title of a daily ("task"), "weekly_task" or "monthly_task" (SOP 15)."""
+    month = next((m for m in data["months"] if m["id"] == body.get("month_id")), None) or {}
+    if kind == "task":
+        tasks = month.get("tasks_by_date", {}).get(str(body.get("date")), [])
+    elif kind == "weekly_task":
+        tasks = month.get("weekly_tasks", {}).get(str(body.get("week_key")), [])
+    else:
+        tasks = month.get("monthly_tasks", [])
+    task = next((t for t in tasks if t["id"] == body.get("task_id")), None)
+    if task is None:
+        raise LookupError("Task not found")
+    title = str(body.get("title") or "").strip()
+    if not title:
+        raise ValueError("Task title required")
+    old, task["title"] = task["title"], title
+    if kind == "task" and title != old:
+        bury(data, "tasks", f"{body['date']}|{old}")
+        if f"{body['date']}|{title}" in data["deleted"]["tasks"]:
+            data["deleted"]["tasks"].remove(f"{body['date']}|{title}")
 
 
 def repair_misdated_tasks(month: dict[str, Any], gone: dict[str, Any]) -> int:
@@ -218,7 +305,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     return
                 self._send_json(200, {"cloud": True, "google_client_id": client_id})
             else:
-                self._send_json(200, {"cloud": False})
+                first = local_first_name()
+                self._send_json(200, {"cloud": False, **({"user_name": first} if first else {})})
             return
 
         if parsed.path == "/api/data":
@@ -383,6 +471,32 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         self._send_json(200, {"ok": True, "data": data})
                         return
                 self._send_json(404, {"error": "Month not found"})
+                return
+
+            if parsed.path == "/api/habit/update":
+                try:
+                    update_habit(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path in ("/api/task/update", "/api/weekly_task/update", "/api/monthly_task/update"):
+                try:
+                    update_task(data, parsed.path.split("/")[2], body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
                 return
 
             if parsed.path == "/api/habit/delete":
@@ -560,6 +674,55 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"error": "Month not found"})
                 return
 
+            if parsed.path == "/api/goalmap":
+                try:
+                    goalmap.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/yearplan":
+                try:
+                    yearplan.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/finance":
+                try:
+                    finance.apply(data, body)
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/goal/action":
+                try:
+                    goal_actions.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
             if parsed.path == "/api/goal/update":
                 gid = body.get("goal_id")
                 for g in data.get("goals", []):
@@ -567,7 +730,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                         if "status" in body:
                             g["status"] = body["status"]
                         if "title" in body and str(body["title"]).strip():
-                            g["title"] = str(body["title"]).strip()
+                            goalmap.rename_goal(data, g, str(body["title"]))
                         if "reward" in body:
                             g["reward"] = str(body["reward"]).strip()
                         if "deadline" in body:
@@ -585,6 +748,13 @@ class PlannerHandler(BaseHTTPRequestHandler):
                                 self._send_json(404, {"error": "Step not found"})
                                 return
                             g["steps"] = [s for s in steps if s["id"] != body["remove_step_id"]]
+                        goalmap.place_goal(data, g, body)
+                        if "rename_step_id" in body and str(body.get("step_text", "")).strip():
+                            step = next((s for s in g.get("steps", []) if s["id"] == body["rename_step_id"]), None)
+                            if step is None:
+                                self._send_json(404, {"error": "Step not found"})
+                                return
+                            step["text"] = str(body["step_text"]).strip()
                         if "add_step_text" in body and str(body["add_step_text"]).strip():
                             g.setdefault("steps", []).append({
                                 "id": f"{gid}-s{int(dt.datetime.now().timestamp() * 1000)}",
@@ -602,7 +772,9 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 if goal is None:
                     self._send_json(404, {"error": "Goal not found"})
                     return
+                goal_actions.drop_all(data, goal, body.get("today"))
                 data["goals"].remove(goal)
+                yearplan.forget_goal(data, goal["id"])
                 bury(data, "goals", goal["title"])
                 save_data(data)
                 self._send_json(200, {"ok": True, "data": data})
@@ -620,7 +792,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     for i, s in enumerate(raw_steps)
                     if str(s).strip()
                 ]
-                data.setdefault("goals", []).append({
+                goal = {
                     "id": gid,
                     "title": title,
                     "area": str(body.get("area") or "📈 Personal Growth"),
@@ -628,7 +800,20 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     "status": "○ In Progress",
                     "deadline": str(body.get("deadline") or "2026-12-31"),
                     "steps": steps,
-                })
+                }
+                goalmap.place_goal(data, goal, body)
+                if body.get("plan_year"):
+                    if not body.get("deadline"):
+                        goal["deadline"] = f"{int(body['plan_year'])}-12-31" if str(body["plan_year"]).isdigit() else goal["deadline"]
+                    try:
+                        yearplan.attach(data, body["plan_year"], body.get("plan_parent"), goal)
+                    except LookupError as err:
+                        self._send_json(404, {"error": str(err)})
+                        return
+                    except ValueError as err:
+                        self._send_json(400, {"error": str(err)})
+                        return
+                data.setdefault("goals", []).append(goal)
                 save_data(data)
                 self._send_json(200, {"ok": True, "data": data})
                 return
@@ -738,6 +923,12 @@ class PlannerHandler(BaseHTTPRequestHandler):
 
             if parsed.path == "/api/vitals":
                 vitals = data.setdefault("vitals", {})
+                if "prefs" in body:
+                    try:
+                        dashboard_prefs.apply(vitals, body["prefs"])
+                    except ValueError as err:
+                        self._send_json(400, {"error": str(err)})
+                        return
                 date_key = str(body.get("date") or dt.date.today().isoformat())
                 day_v = vitals.setdefault("days", {}).setdefault(date_key, {})
                 for k in ("water", "sleep", "move", "reading", "mood", "energy", "one_line"):

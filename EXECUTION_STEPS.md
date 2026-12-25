@@ -312,7 +312,7 @@ python3 tools/cli.py list
 ## 📌 Individual Project: Yearly Habit & Goal Command Center (`Individual-Projects/Yearly Habit and goal Planner`)
 
 ### Overview
-A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx` (`Dec 2025` – `Dec 2026` monthly habit/task trackers + `BONUS Goal Tracker`). Features an aggressive dark-obsidian/crimson/emerald theme, **Yearly Command Center** (KPI rings, monthly trend chart, 365-day heatmap, Top 10 consistent habits), **Monthly Arena** (interactive 31-day habit matrix with live streak & daily progress charts, plus week-filtered Daily Tasks & 1-click Rollover), **Goals War Room** (Areas of Life progress, goal cards with rewards, deadlines, and checkable steps), **Flow & Vault** (Conversational Quick-Command Bar with optional voice input, Daily Energy Check-In, Side Quests & 7-Day Sprints, Trophy & Medal Vault, and PWA installability), and optional Excel merge/JSON backup with local persistence in `data/planner_data.json`.
+A B.L.A.S.T.-architected interactive **Yearly Habit & Goal Planner** dashboard seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx` (`Dec 2025` – `Dec 2026` monthly habit/task trackers + `BONUS Goal Tracker`). Features an aggressive dark-obsidian/crimson/emerald theme, **Yearly Command Center** (KPI rings, monthly trend chart, 365-day heatmap, Top 10 consistent habits), **Monthly Arena** (interactive 31-day habit matrix with live streak & daily progress charts, plus week-filtered Daily Tasks & 1-click Rollover), **Goals War Room** (Areas of Life progress, goal cards with rewards, deadlines, and checkable steps), **Flow & Vault** (Conversational Quick-Command Bar with optional voice input, Daily Energy Check-In, Side Quests & 7-Day Sprints, Trophy & Medal Vault, and PWA installability), and optional Excel merge/JSON backup with local persistence in `data/planner_data.json`. Habits can be renamed and given a new monthly goal, and the layout adapts to tablet screens (SOP 15).
 
 ### Prerequisites
 * **Python**: v3.9+ (uses Python standard library only; no external `pip` packages required)
@@ -335,8 +335,11 @@ chmod +x start.sh
 python3 tools/server.py
 ```
 * **Access URL**: `http://127.0.0.1:8765` (change with `PORT=xxxx`)
-* **Tests**: from the project folder, `python3 -m unittest` (116 tests, ~38 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
+* **Look**: floating glass with a sidebar everywhere (SOP `architecture/14d_app_look.md`); 🎨 changes the colour palette, and the Today layout (Focus is the default).
+* **Tests**: from the project folder, `python3 -m unittest` (155 tests, ~50 s; the calendar tests need Node; uses temporary data, never your `planner_data.json`).
 * **Cloud app (multi-user, Vercel + Google sign-in + Upstash Redis; SOP 08)**: `PLANNER_MODE=cloud` with `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (32+ random characters) and `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (in `.env` or the environment) turns the same server into the login-protected multi-user app; without it everything above is unchanged. Optional `ALLOWED_EMAILS` makes it invite-only. Deploy (from the planner folder, with `VERCEL_TOKEN` exported from `.env`): `npx vercel deploy --yes` (add `--prod` for production). Project env vars are set once with `npx vercel env add <NAME> --environment production --value "$VALUE" --sensitive --yes`. Live site: https://habit-planner-amber.vercel.app. One-off import of your own data after you have signed in once on the site: `python3 tools/import_user_data.py you@gmail.com` (refuses if that planner already has data).
+* **Goal mindmap (SOP 17)**: Goals tab → *Mindmap* → *Use the starter map*, then tap a branch to add goals. Tap a goal to add repeating habits and tasks (SOP 18). *Money* holds monthly income, expenditure and saving (SOP 19).
+* **Install as an app (SOP 16)**: on the live site, Android/Chrome menu → *Install app*; iPhone/iPad Safari → Share → *Add to Home Screen*. Needs an internet connection (no offline mode).
 * **New month**: use **Start <month>** on the Today banner or in the Week/Month month bar to create a month that is not in the Excel file.
 
 ---

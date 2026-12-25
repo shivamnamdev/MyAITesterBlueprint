@@ -59,7 +59,7 @@
   const Auth = {
     get cloud() { return cfg.cloud; },
     get email() { return session?.email || ""; },
-    get name() { return session?.name || ""; },
+    get name() { return session?.name || cfg.user_name || ""; },   // cloud: the Google first name; local: the computer account's
     header() { return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}; },
     /** Resolves when the user may use the app. In cloud mode with no valid session it shows the login screen and never resolves. */
     async ready() {

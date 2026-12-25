@@ -5,11 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NOT ANOTHER PLANNER // Yearly Habit &amp; Goal OS</title>
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Planner" />
   <meta name="theme-color" content="#ff5a1f" />
   <link rel="stylesheet" href="/styles.css" />
-  <script>window.NAP_DASH = localStorage.getItem("nap_dash") === "focus" ? "focus" : "classic"; document.write('<link rel="stylesheet" href="/' + (NAP_DASH === "focus" ? "today.css" : "today_classic.css") + '" />');</script>
+  <script>var DASH_FILES = { classic: "today_classic", focus: "today", tiles: "today_tiles", custom: "today_custom" }; window.NAP_DASH = Object.prototype.hasOwnProperty.call(DASH_FILES, localStorage.getItem("nap_dash")) ? localStorage.getItem("nap_dash") : "focus"; document.write('<link rel="stylesheet" href="/' + DASH_FILES[NAP_DASH] + '.css" />');</script>
+  <link rel="stylesheet" href="/dash.css" />
+  <link rel="stylesheet" href="/glass.css" />
+  <link rel="stylesheet" href="/tablet.css" />
+  <link rel="stylesheet" href="/goal_map.css" />
+  <link rel="stylesheet" href="/year_plan.css" />
+  <link rel="stylesheet" href="/finance.css" />
 </head>
-<body data-view="today">
+<body class="glass" data-view="today">
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">✦</div>
@@ -19,9 +30,9 @@
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" data-view="today">☀ Today</button>
       <button class="nav-tab" data-view="week">▦ Week</button>
-      <button class="nav-tab" data-view="year" id="yearTab">◎ Year</button>
       <button class="nav-tab" data-view="matrix">▤ Month</button>
-      <button class="nav-tab" data-view="goals">⚑ Goals</button>
+      <button class="nav-tab" data-view="year" id="yearTab">◎ Annual</button>
+      <button class="nav-tab" data-view="goals">⚑ Life</button>
     </nav>
 
     <div class="topbar-right">
@@ -166,9 +177,16 @@
           <h2 style="font-family:var(--font-display);font-size:32px;font-weight:900">ANNUAL GOALS &amp; REWARDS</h2>
           <span class="bento-sub">Synced with BONUS Goal Tracker</span>
         </div>
+        <div id="goalViewSwitch" role="group" aria-label="Goals view">
+          <button type="button" class="pill-act" data-goalview="cards">Cards</button>
+          <button type="button" class="pill-act" data-goalview="map">Mindmap</button>
+          <button type="button" class="pill-act" data-goalview="money">Money</button>
+        </div>
         <button class="btn-sort" id="btnAddGoal">+ New Goal</button>
       </div>
       <div class="goals-grid" id="goalsGrid"></div>
+      <div id="goalMap" hidden></div>
+      <div id="financeView" hidden></div>
     </section>
   </main>
 
@@ -188,8 +206,17 @@
   <script src="/optimistic.js"></script>
   <script src="/app.js"></script>
   <script src="/remove.js"></script>
-  <script>document.write('<script src="/' + (NAP_DASH === "focus" ? "today.js" : "today_classic.js") + '"><\/script>');</script>
+  <script src="/habit_edit.js"></script>
+  <script src="/goal_actions.js"></script>
+  <script src="/finance.js"></script>
+  <script src="/goal_map.js"></script>
+  <script src="/year_plan.js"></script>
+  <script src="/tiles_logic.js"></script>
+  <script>document.write('<script src="/' + DASH_FILES[NAP_DASH] + '.js"><\/script>');</script>
+  <script src="/glass.js"></script>
+  <script src="/glass_dock.js"></script>
   <script src="/tilt.js"></script>
+  <script src="/dash_sync.js"></script>
   <script src="/devices.js"></script>
   <script src="/new_month.js"></script>
   <script src="/month_view.js"></script>

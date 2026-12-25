@@ -238,7 +238,7 @@ function renderWeek() {
             <div class="check-row" style="padding:5px 0;font-size:11.5px">
               <div class="check-left">
                 <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleWeeklyTask('${month.id}','${w}','${t.id}')">✓</button>
-                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeWeeklyTask('${month.id}','${w}','${t.id}')">×</button>
+                <span class="row-title ${t.done ? "done" : ""}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('weekly_task','${month.id}','${t.id}','${w}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeWeeklyTask('${month.id}','${w}','${t.id}')">×</button>
               </div>
             </div>
           `).join("") || `<div class="bento-sub" style="text-align:center;margin-top:16px">No tasks</div>`}
@@ -310,8 +310,25 @@ function yearStats(year) {
   return { months: ms.length, activeDays, pct: slots ? Math.round((ticks / slots) * 100) : 0, cells };
 }
 
+/* One year at a time (SOP 20): chips pick it; a year with a plan but no months still gets a chip. */
+function yearChoices() {
+  const years = new Set(plannerYears());
+  Object.keys(state.data.yearplans || {}).forEach((y) => years.add(Number(y)));
+  const picked = Number(localStorage.getItem("nap_year"));
+  if (picked >= 2000 && picked <= 2100) years.add(picked);
+  return [...years].sort((a, b) => b - a);
+}
+function selectedYear() {
+  const years = yearChoices(), picked = Number(localStorage.getItem("nap_year")), now = new Date().getFullYear();
+  return years.includes(picked) ? picked : years.includes(now) ? now : years[0];
+}
+window.selectedYear = selectedYear;
+
 function renderYear() {
-  $("#yearsStack").innerHTML = plannerYears().map((year) => {
+  const chosen = selectedYear();
+  const chips = `<div class="year-chips" role="group" aria-label="Year">${yearChoices().map((y) =>
+    `<button type="button" class="pill-act year-chip${y === chosen ? " active" : ""}" data-year-pick="${y}">${y}</button>`).join("")}<button type="button" class="pill-act year-chip" data-year-add aria-label="Add a year">＋ Year</button></div>`;
+  $("#yearsStack").innerHTML = chips + [chosen].map((year) => {
     const p = yearProfile(year);
     const lw = { ...DEFAULT_WHEEL, ...p.wheel };
     const st = yearStats(year);
@@ -328,6 +345,7 @@ function renderYear() {
         <h2>${year}</h2>
         <span>${st.months} ${st.months === 1 ? "month" : "months"} tracked · ${st.activeDays} active days · ${st.pct}% of habits done</span>
       </div>
+      <div class="bento yp-card" id="yearPlan"></div>
       <div class="year-top-grid">
         <div style="display:flex;flex-direction:column;gap:14px">
           <div class="bento bento-glow year-word-card">
@@ -665,7 +683,7 @@ function renderMatrix() {
         <div class="check-row" style="padding:5px 0;font-size:12px">
           <div class="check-left">
             <button class="circle-chk ${t.done ? "done" : ""}" style="width:16px;height:16px;font-size:9px" onclick="toggleMonthlyTask('${month.id}','${t.id}')">✓</button>
-            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeMonthlyTask('${month.id}','${t.id}')">×</button>
+            <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('monthly_task','${month.id}','${t.id}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeMonthlyTask('${month.id}','${t.id}')">×</button>
           </div>
         </div>
       `).join("") || `<div class="bento-sub">No monthly tasks in Excel for ${month.label}.</div>`}
@@ -713,7 +731,7 @@ function renderGoals() {
             <div style="font-weight:900;font-size:16px">${escapeHtml(g.title)}</div>
             <div class="bento-sub">${escapeHtml(g.area)} • 🏆 ${escapeHtml(g.reward || "Reward")}</div>
           </div>
-          <div class="rm-group"><button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoal('${g.id}')">×</button></div>
+          <div class="rm-group"><button class="habit-edit" type="button" aria-label="Edit goal" title="Edit" onclick="editGoal('${g.id}')">✎</button><button class="chip-mini" onclick="cycleGoalStatus('${g.id}')">${escapeHtml(g.status)}</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeGoal('${g.id}')">×</button></div>
         </div>
         <div class="thin-bar" style="margin:8px 0"><div class="thin-bar-fill" style="width:${p}%"></div></div>
         <div class="bento-sub" style="margin-bottom:8px">${done}/${g.steps.length} steps (${p}%)</div>
@@ -769,10 +787,10 @@ function showThemeModal() {
     { id: "green", name: "💚 Cyber Emerald" },
     { id: "light", name: "☀️ Warm Paper Light" },
   ];
-  const dash = window.NAP_DASH || "classic";
+  const dash = window.NAP_DASH || "focus";
   const dashboards = [
-    { id: "classic", name: "▦ Classic — the original card grid" },
-    { id: "focus", name: "◎ Focus — header, tiles, sleep chart, score" },
+    { id: "focus", name: "◎ Focus — header, tiles, sleep chart, score (default)" },
+    { id: "classic", name: "▦ Classic — a flat card grid" },
   ];
   openModal("Choose Theme", `<div style="display:flex;flex-direction:column;gap:8px">
     ${themes.map((t) => `<button class="eq-btn ${cur === t.id ? "active" : ""}" style="padding:11px;font-size:13px" onclick="setTheme('${t.id}')">${t.name}</button>`).join("")}
@@ -789,7 +807,7 @@ window.setTheme = (id) => {
 };
 
 window.setDashboard = (id) => {
-  if (id === (window.NAP_DASH || "classic")) return closeModal();
+  if (id === (window.NAP_DASH || "focus")) return closeModal();
   localStorage.setItem("nap_dash", id);
   location.reload(); // the dashboards are separate scripts; only one runs at a time (SOP 14)
 };
@@ -831,13 +849,13 @@ function showSyncModal() {
 function showAddHabitModal() {
   openModal("Add Habit", `
     <div class="form-group"><label>Name</label><input class="input" id="newHabitName" placeholder="e.g. Read 20 pages"/></div>
-    <div class="form-group"><label>Monthly Goal</label><input class="input" id="newHabitGoal" type="number" value="30"/></div>
+    <div class="form-group"><label>Days to do it this month (blank = every day)</label><input class="input" id="newHabitGoal" type="number" min="1" placeholder="Every day"/></div>
     <button class="btn-sort" id="saveHabitBtn">Add Habit</button>
   `);
   $("#saveHabitBtn").onclick = async () => {
     const name = $("#newHabitName").value.trim();
     if (!name) return;
-    const res = await api("/api/habit/add", "POST", { month_id: state.selectedMonthId, name, goal: parseInt($("#newHabitGoal").value, 10) || 30 });
+    const res = await api("/api/habit/add", "POST", { month_id: state.selectedMonthId, name, goal: parseInt($("#newHabitGoal").value, 10) || undefined });
     state.data = res.data;
     closeModal();
     renderAll();

@@ -24,3 +24,9 @@ node tools/tutorial/make_tutorial.mjs            # writes .tmp/tutorial/habit-pl
 
 ## Update (2026-12-22)
 The sample planner now also holds Dec 2025 (a quieter month with its own word, "BEGIN"), so the **day popup** scene can show the same-day comparison across years (SOP 11). Scenes: 24, about 4.8 minutes.
+
+## Update (2026-12-23): the glass look (SOP 14d)
+Recorded at 1440x810 (captured at 4/3, so still 1920x1080), wide enough for the folded window, the right-hand cards and the top bar. The page no longer scrolls, so the recorder scrolls the panes around each target, and it fails if the target is covered by something else. A **top bar** scene follows Today. The address bar is shown with the live site's name, not the local test address.
+
+## Update (2026-12-24): editing and installing (SOP 15, 16)
+An **edit** scene follows the habit matrix (rename a habit and change its goal; reword a daily, monthly and weekly task), and an **install** title card comes before the outro. The install menu belongs to the browser, so it is described, not recorded.

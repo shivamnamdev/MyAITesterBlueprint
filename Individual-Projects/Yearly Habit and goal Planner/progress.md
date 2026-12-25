@@ -119,3 +119,67 @@
 - Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
 - 2026-12-22: Today dashboards (SOP 14): **Classic** (the original grid, default) and **Focus** (the restyle), chosen from the 🎨 menu per browser; `nap_dash` in localStorage, page reloads on switch. Cause of the change: the Focus page structure had slipped into `index.html` in the BYOD commit ahead of its script; Classic now flattens it back.
 - 2026-12-22: BYOD phase 1 (SOP 13): 60 pushes/hour per key (429 + Retry-After), `last_used` per key, stale-sync warning (>36 h) on the Device card in both dashboards, device numbers in the Year day popup (+ Steps / Resting HR comparison rows), Android recipe. +6 Python and +2 node tests. Still to do: native HealthKit / Health Connect app, widgets, Fitbit/Garmin/Oura OAuth.
+- 2026-12-22: Depth styling + tilt (SOP 04), dashboard choice saved to account and bring-your-own dashboard in a sandboxed iframe (SOP 14/14b).
+- 2026-12-22: My tiles dashboard: user-built number/line/bar/ring/list tiles from habits, tasks and vitals (SOP 14c).
+- 2026-12-23: Floating glass look for the whole portal (SOP 14d), palettes only change colour. Focus is now the default Today layout; other layouts stay. First built as a separate Spatial dashboard; user wanted it app-wide.
+- 2026-12-23: Look matched to the reference geometry (codexrui admin-dashboard-v30, measured, no code copied): one fixed window, sidebar hinged and folded 18°, right cards folded -18°, main pane scrolls. Checked at 1440/1280/1180/390, no page errors.
+
+## 2026-12-23: side margins and floating top bar (SOP 14d)
+- Side margins are 6% of the screen width (34px to 130px).
+- New `web/glass_dock.js`: sidebar collapse, back/forward, view settings (colour, curve), search, reload, copy link, new task, all tabs. Shown at 1100px and wider; tabs are kept in the address hash.
+- Checked in headless Chrome on sample data; 155 tests pass. Safari not tested.
+
+## 2026-12-23: right cards missing in Safari (SOP 14d)
+- Reported on the live site: the right side was empty on Today. Likely cause: Safari clipping fixed cards inside the scrolling pane (not reproducible here).
+- The cards now sit outside the scroller (`.sp-scroll` in `glass.js`). Checked in Chrome and an off-screen WebKit view.
+
+## 2026-12-23: pane scrollbar (SOP 14d)
+- The native scrollbar crossed the rounded corner of the pane. It is replaced by a thin one drawn in `glass.js` that fades out after scrolling and can be dragged.
+- Checked in headless Chrome on the Today tab; 155 tests pass.
+
+## 2026-12-23: tutorial re-recorded with the glass look (SOP 09)
+- Recorded at 1440x810; the recorder scrolls the panes and fails on covered targets. New top bar scene. 25 scenes, 5.3 min.
+- The intro and end title cards had been blank (the sign-in screen hid them); they show now.
+
+## 2026-12-24: edit habits, tablet screens (SOP 15)
+- Habits can be renamed and given a new monthly goal (blank = every day): `POST /api/habit/update`, `web/habit_edit.js`, pencil button in the Month matrix and Today lists.
+- Tablet fixes in `web/tablet.css`: tabs on their own row up to 1099px, tighter frame and two-column rows on landscape, calendar scrolls sideways instead of breaking words, buttons visible on touch.
+- Checked in headless Chrome with touch at 601x962, 800x1200, 1143x640, 1280x720 with sample data (Focus layout). Not checked on a real tablet.
+
+## 2026-12-24: edit tasks, Classic layout on tablets (SOP 15)
+- Daily, weekly and monthly task titles can be edited (pencil button): `/api/{task,weekly_task,monthly_task}/update`.
+- Classic Today layout used 12 columns on a narrow pane (Water spilled into Sleep at 1280x800); now two columns below 1500px.
+- Checked in headless Chrome with sample data: the three task types edit and save; Focus, Tiles and Classic at tablet sizes. Not checked on a real tablet; custom layout not checked.
+
+## 2026-12-24: installable web app (SOP 16)
+- New name in the manifest ("Not Another Planner"), icons in `web/icons/`, Apple home-screen tags. No offline support.
+- Chrome reports no manifest or installability errors locally. Not yet installed on a real device.
+
+## 2026-12-24: tutorial re-recorded with editing and installing (SOP 09)
+- New edit scene (habit name and goal; daily, monthly, weekly tasks) and install title card. 27 scenes, 5.8 min.
+
+## 2026-12-24: goal mindmap, step 1 (SOP 17)
+- Goals tab has Cards and Mindmap views: starter map, branches (add, rename, delete), goals on branches with steps. `tools/goalmap.py`, `POST /api/goalmap`, `web/goal_map.js`.
+- Checked in headless Chrome with sample data at desktop, tablet and phone sizes; not on a real device. Next: habits and tasks from a goal, then finance numbers.
+- Existing goals can be edited (name, reward, deadline, steps) from the card or the map.
+
+## 2026-12-24: habits and tasks from a goal, step 2 (SOP 18)
+- Goal actions (daily habit, weekly, monthly, yearly task) create linked items from this month on and in new months. `tools/goal_actions.py`, `POST /api/goal/action`, `web/goal_actions.js`.
+- Checked in headless Chrome with sample data; not on a real device. Next: finance numbers.
+
+## 2026-12-24: monthly money, step 3 (SOP 19)
+- Goals tab → Money: projected and real income, expenditure, saving per month, with differences and year totals. `tools/finance.py`, `POST /api/finance`, `web/finance.js`.
+- Checked in headless Chrome with sample figures; not on a real device.
+
+## 2026-12-25: yearly plan mindmap (SOP 20)
+- Year tab shows one year at a time (chips), with a mindmap per year: glowing centre, pill branches, ＋ to add a branch or a goal, goals show steps done. `tools/yearplan.py`, `POST /api/yearplan`, `plan_year`/`plan_parent` on `/api/goal/add`, `web/year_plan.js`, `web/year_plan.css`. Stored in `yearplans`, separate from `vitals.years`.
+- Checked in headless Chrome with sample data at 1400 and 700 px wide (add, fold, goal leaf, year chips); not on a real device.
+
+## 2026-12-25: year plan look
+- One colour (theme accent) instead of a colour per area; title "<year> Action Plan"; Patrick Hand font self-hosted in `web/fonts/`.
+- Centre title is now "<First name>'s <year> Focus", bold and all caps.
+- Font changed from Patrick Hand to Anton (serious, condensed). Title never contains a hardcoded name: first name comes from the signed-in user.
+- Local mode: `/api/config` returns `user_name` (env `PLANNER_USER_NAME`, else the OS account's full name), so the Focus title shows the first name without a sign-in.
+- Centre circle grows with the title so "<Name>'s" never splits across lines.
+
+- 2026-12-25: Tabs reordered and renamed: Today, Week, Month, Annual (was Year), Life (was Goals). Labels only; view ids and `#` links unchanged (SOP 14d).

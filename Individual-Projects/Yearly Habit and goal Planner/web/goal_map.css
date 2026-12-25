@@ -1,0 +1,56 @@
+/* Goal mindmap (SOP 17) */
+#goalViewSwitch { display: flex; gap: 6px; margin-left: auto; margin-right: 10px; }
+#goalViewSwitch .pill-act.active { background: var(--accent); color: #fff; border-color: transparent; }
+#view-goals > .bento-head { flex-wrap: wrap; gap: 10px; }
+#goalMap[hidden], #goalsGrid[hidden] { display: none; }
+#goalMap { margin-top: 14px; }
+.gm-scroll { overflow: auto; }
+.gm-tree { position: relative; display: flex; align-items: center; justify-content: center; gap: 36px; width: max-content; margin: 0 auto; padding: 14px 6px; }
+.gm-tree > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: .55; }
+.gm-side, .gm-kids { display: flex; flex-direction: column; gap: 8px; }
+.gm-side { gap: 22px; align-items: flex-start; }
+.gm-branch, .gm-row { display: flex; align-items: center; gap: 30px; }
+.gm-kids { align-items: flex-start; }
+.gm-left, .gm-left .gm-kids { align-items: flex-end; }
+.gm-left .gm-branch { flex-direction: row-reverse; }
+.gm-label { display: flex; align-items: center; gap: 4px; }
+.gm-left .gm-label { flex-direction: row-reverse; }
+.gm-node, .gm-goal { position: relative; z-index: 1; font: inherit; color: var(--text-primary); border: 1px solid var(--border-strong); background: var(--t-fill, rgba(255, 255, 255, .08)); cursor: pointer; }
+.gm-node { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.gm-area > .gm-label > .gm-node { border-color: var(--accent); font-size: 14px; font-weight: 900; }
+.gm-root { flex: none; padding: 14px 22px; font-size: 18px; font-weight: 900; background: var(--accent); border-color: var(--accent); color: #fff; }
+.gm-goal { display: flex; flex-direction: column; text-align: left; gap: 2px; width: 170px; padding: 7px 10px; border-radius: 10px; border-left: 3px solid var(--accent); font-size: 12.5px; overflow-wrap: anywhere; }
+.gm-goal small { color: var(--text-muted); font-size: 11px; }
+.gm-goal.done { border-left-color: var(--emerald); }
+.gm-goal.done span { text-decoration: line-through; }
+.gm-fold { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-muted); cursor: pointer; position: relative; z-index: 1; }
+.gm-outline { flex-direction: column; align-items: stretch; width: auto; gap: 14px; }
+.gm-outline .gm-root { align-self: flex-start; }
+.gm-outline .gm-side { align-items: stretch; gap: 10px; }
+.gm-outline .gm-branch { flex-direction: column; align-items: flex-start; gap: 8px; }
+.gm-outline .gm-kids { margin-left: 8px; padding-left: 14px; border-left: 1.5px solid var(--border-strong); }
+.gm-outline .gm-row { align-self: stretch; }
+.gm-outline .gm-goal { width: 100%; max-width: 360px; }
+.gm-outline .gm-node { min-height: 34px; white-space: normal; text-align: left; }
+.gm-outline .gm-fold { width: 34px; height: 34px; }
+.gm-node::after { content: " ＋"; opacity: .55; font-weight: 700; }
+.gm-hint { margin: 0; }
+.gm-empty { text-align: center; padding: 30px 10px; }
+.gm-loose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gm-loose > .bento-sub { width: 100%; }
+.gm-form { margin: 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
+.gm-inline { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.gm-form .gm-inline { margin: 0; }
+.gm-inline .input { flex: 1; min-width: 130px; }
+.gm-inline .btn-sort { margin: 0; width: auto; }
+.gm-step { flex: 1; min-width: 0; }
+.gm-step.done { text-decoration: line-through; opacity: .65; }
+.check-row .check-left:has(.gm-step) { flex: 1; }
+.gm-action { margin-bottom: 8px; }
+.gm-action .gm-inline, #gaAdd .gm-inline { margin-bottom: 2px; align-items: center; }
+.gm-inline .input.gm-days { flex: 0 1 110px; min-width: 80px; }
+.gm-inline [hidden] { display: none; }
+.gm-form select option, .gm-inline select option { color: #111; }
+/* long forms must scroll on short screens */
+.modal:not(.modal-wide) { max-height: calc(100vh - 40px); overflow-y: auto; }
+.modal:not(.modal-wide) { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }

@@ -7,7 +7,7 @@
   - `architecture/` — Technical SOPs (updated before code changes).
   - `tools/` — Deterministic, atomic Python scripts (zero external dependencies required: Python 3 stdlib `zipfile`, `xml.etree.ElementTree`, `json`, `http.server`).
   - `data/` — Local persistent JSON store (`data/planner_data.json`) seeded from `Shivam_ Habit & Tasks Tracker Spreadsheet (Version 1.0).xlsx`.
-  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `auth.js` (cloud sign-in), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
+  - `web/` — Interactive multi-view SPA dashboard: `index.html`, `styles.css`, `app.js` (shared + Week/Year/Month/Goals), `auth.js` (cloud sign-in), `month_view.js` + `month_logic.js` (Month calendar, matrix, sliding tabs, pure calendar maths), `today.js` + `today.css` (Today), `glass.js` + `glass.css` (the app-wide glass look, SOP 14d), `glass_dock.js` (the floating top bar, SOP 14d), `new_month.js`, `remove.js`, `manifest.json`, `sw.js`.
   - `tests/` — `unittest` suites for the tools and the API (`python3 -m unittest discover -s tests`).
 - **Source-of-Truth Rule:** The original `.xlsx` file is **read-only** and must NEVER be modified or overwritten. Initial seed comes from `.xlsx`; all interactive edits persist locally to `data/planner_data.json` with atomic file writes. Optional "Sync / Re-import from Excel" merges from `.xlsx` on user trigger (there is no reset).
 - **No Guessed Logic:** All percentages, streaks, top-10 consistent habits, weekly/monthly task completion rates, and goal progress are computed deterministically from raw completion arrays. An unlogged vital is `0` / `—`, never a placeholder.
@@ -17,7 +17,7 @@
 - **Failures Are Visible:** A failed request shows a message; it never fails silently.
 
 ## 2. Behavioral Rules (Goal-Driven "Not Another Planner" UX)
-- **Theme:** Dark glass bento on near-black (`#07080A` / `#0D0F13`) with an accent colour and ambient glow. Default accent is orange (`#FF5A1F`); five themes (Orange, Pink, Blue, Green, Warm Paper Light) via the theme button, saved in `localStorage`.
+- **Theme:** One look everywhere (SOP 14d): floating glass panels, a sidebar and a blurred room. Only the colour palette changes: Orange (default), Pink, Blue, Green, Warm Paper Light, via the theme button, saved in `localStorage`.
 - **Five Views (tabs):**
   - **Today:** hero date and completion ring, "Clear your head" command bar, Top 3, Today's Plan (grouped by a time written in the title), Water / Sleep / Move, all of this month's habits with 7-day trail and current streak, Reading, Mood and Energy check-in, The List (monthly tasks), Streaks, One line a day, the year card, and Side Quests.
   - **Week:** month selector, `SELECT WEEK` filter (`ALL`, `WEEK 1`..`WEEK 5`, `OTHERS`), summary ring and one column of weekly tasks per week.
@@ -69,9 +69,15 @@
       "notes": "Free text from the sheet (may be empty)"
     }
   ],
+  "finances": { "2026-12": { "income": { "projected": 0, "real": 0 }, "expenditure": {}, "saving": {} } },
+  "goalmap": { "title": "Life Plan", "nodes": [ { "id": "gm-1", "parent": null, "title": "Health" } ] },
+  "yearplans": { "2027": { "title": "2027 Focus", "nodes": [ { "id": "yp-1", "parent": null, "title": "Health" }, { "id": "yp-2", "parent": "yp-1", "title": "Run a half marathon", "goal_id": "g-1" } ] } },
   "goals": [
     {
       "id": "g-1",
+      "node_id": "gm-1",
+      "term": "long",
+      "actions": [ { "id": "ga-1", "title": "Walk", "freq": "daily", "days": 20, "month": null, "since": "2026-12" } ],
       "title": "PAY OFF CREDIT CARD DEBT",
       "area": "💰 Finances",
       "reward": "Go on a weekend getaway",
@@ -131,6 +137,8 @@
   `{"source": "apple-health", "updated_at": "ISO", "steps": 8421, "sleep_h": 7.2, "move_min": 34, "active_kcal": 410, "resting_hr": 58, "hrv_ms": 62.5, "weight_kg": 71.3, "mindful_min": 10}` (every metric optional; ranges in `tools/device_ingest.py`).
   Today shows `vitals.days[d].sleep` / `.move` when set, otherwise `device.sleep_h` / `device.move_min`, marked "from device".
 - **Device tokens are NOT in the planner document** (so `/api/data` can never leak them). Cloud: Redis `habit-planner:devtok:<sha256>` = user id (empty = revoked) and `habit-planner:devtoks:<uid>` = JSON list of `{id, label, hash, created, last_used?}` (`last_used` ISO time of the last accepted push). Rate counter: `habit-planner:devrate:<sha256>` = `{"w": hour number, "n": pushes}` (SOP 13 phase 1). Local: `data/device_tokens.json` with the same two maps. Only the SHA-256 of a token is stored; the token (`nap_` + 43 url-safe chars) is shown once.
+- **Dashboard choice (SOP 14).** `vitals.prefs` is optional and written only through `POST /api/vitals {"prefs": {...}}` (validated in `tools/dashboard_prefs.py`):
+  `{"dashboard": "classic|focus|tiles|custom", "custom_dashboard": {"name": "My dashboard", "html": "<!doctype html>…"}, "tiles": [{"id": "t1", "type": "bar", "source": "habit", "param": "Make the bed", "size": "m", "range": "14", "title": "optional", "hidden": true}]}` (`tiles` = SOP 14c, max 24, validated field by field). `html` is capped at 100 KB and is only ever shown in a sandboxed iframe (SOP 14b). `custom_dashboard: null` removes it and a selected `custom` falls back to `classic`. Absent = `classic`. The browser keeps a copy in `localStorage.nap_dash` for first paint; the account value wins on load.
 
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.
@@ -145,3 +153,7 @@
 - `2026-12-18`: Everything addable in the app (SOP 07): Week/Month show a Start-month card when there is no month, `+ Add month` for any month 2020-2035 (a month with nothing earlier starts empty), a `+` on every calendar day for daily tasks, empty-state `+ Add Habit`. Server now rejects a daily task dated outside its month and a weekly task whose week is not `WEEK 1..5`/`OTHERS`.
 - `2026-12-17`: Added new-month creation (SOP 05). Months may now exist that are not in the workbook; they use the same month schema.
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.
+- `2026-12-22`: Added `vitals.prefs` (dashboard choice and one custom dashboard, SOP 14/14b). Additive, no migration.
+- `2026-12-25`: Added `yearplans` (a mindmap per year, SOP 20). Top level, so it never touches the SOP 10 `vitals.years` legacy fields. A node with `goal_id` is a leaf that shows that goal's steps. Additive, no migration.
+- `2026-12-25`: Year plan default title is now "<year> Action Plan" (old "<year> Plan" is shown as the new default). Display only, no migration.
+- `2026-12-25`: Year plan default title is "<year> Focus" (shown as "<First name>'s <year> Focus" when signed in). Older defaults are shown as the new one. Display only, no migration.

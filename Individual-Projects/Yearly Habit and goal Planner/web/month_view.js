@@ -8,7 +8,7 @@
       <div class="cal-task">
         <button class="circle-chk ${t.done ? "done" : ""}" type="button" aria-label="Toggle" onclick="toggleTask('${month.id}','${dKey}','${t.id}')">✓</button>
         <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span>
-        <button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button>
+        <span class="cal-acts"><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('task','${month.id}','${t.id}','${dKey}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button></span>
       </div>`;
   }
 
@@ -92,7 +92,7 @@
       const rate = pct(done, h.goal);
       return `
         <tr>
-          <td class="col-habit"><span class="rm-wrap"><span class="rm-name">${escapeHtml(h.name)}</span><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeHabit('${month.id}','${h.id}')">×</button></span></td>
+          <td class="col-habit"><span class="rm-wrap"><span class="rm-name">${escapeHtml(h.name)}</span><button class="habit-edit" type="button" aria-label="Edit habit" title="Edit name and goal" onclick="editHabit('${month.id}','${h.id}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeHabit('${month.id}','${h.id}')">×</button></span></td>
           ${h.days.map((v, dIdx) => `<td><button class="day-cell ${v === 1 ? "done" : ""}" type="button" onclick="toggleHabit('${month.id}','${h.id}',${dIdx})">✓</button></td>`).join("")}
           <td><strong>${done}/${h.goal}</strong></td>
           <td class="col-rate"><span class="rate-bar ${L.band(rate)}" title="${rate}% of goal"><i style="width:${Math.min(100, rate)}%"></i></span><strong>${rate}%</strong></td>

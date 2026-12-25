@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My dashboard (starter)</title>
+<style>
+  :root { color-scheme: dark; --accent: #ff5a1f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font: 15px -apple-system, BlinkMacSystemFont, "Inter", sans-serif; background: #0d0f13; color: #f4f5f7; }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+  .muted { color: #7c8291; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
+  .card { background: #12151b; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; padding: 16px; }
+  .big { font-size: 46px; font-weight: 800; line-height: 1.1; margin: 6px 0 10px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); cursor: pointer; }
+  .dot { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--accent); }
+  .done .dot { background: var(--accent); }
+  .done span { text-decoration: line-through; color: #7c8291; }
+  button { background: var(--accent); border: 0; color: #fff; border-radius: 99px; padding: 7px 15px; font-weight: 700; cursor: pointer; }
+  .bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+</style>
+</head>
+<body>
+<h1 id="hello">Hello</h1>
+<div class="muted" id="sub">Waiting for today's numbers…</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="muted">Today's score</div>
+    <div class="big" id="score">–</div>
+    <div class="bar"><i id="scoreBar" style="width:0%"></i></div>
+  </div>
+  <div class="card">
+    <div class="muted">Water (glasses)</div>
+    <div class="big" id="water">–</div>
+    <button id="plus">+ 1 glass</button>
+  </div>
+  <div class="card"><b>Tasks</b><div id="tasks"></div></div>
+  <div class="card"><b>Habits</b><div id="habits"></div></div>
+</div>
+
+<script>
+  // How this page talks to the planner (SOP 14b):
+  //   in : {nap:1, type:"snapshot", data}   sent on load and after every change
+  //   out: {nap:1, type:"ready"}            ask for the first snapshot
+  //        {nap:1, type:"action", action, payload}
+  //        actions: toggle_task{id} toggle_habit{id} toggle_quest{id} add_task{title} set_vital{key,value}
+  const send = (action, payload) => parent.postMessage({ nap: 1, type: "action", action, payload }, "*");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  let snap = null;
+
+  addEventListener("message", (e) => {
+    if (e.source !== parent || !e.data || e.data.nap !== 1 || e.data.type !== "snapshot") return;
+    snap = e.data.data;
+    draw();
+  });
+
+  function list(items, field, action) {
+    return items.map((x) =>
+      '<div class="row ' + (x.done ? "done" : "") + '" data-a="' + action + '" data-id="' + esc(x.id) + '"><i class="dot"></i><span>' + esc(x[field]) + "</span></div>"
+    ).join("") || '<div class="muted" style="padding-top:8px">Nothing here yet.</div>';
+  }
+
+  function draw() {
+    document.documentElement.style.setProperty("--accent", snap.theme.accent || "#ff5a1f");
+    $("hello").textContent = "Hello" + (snap.name ? ", " + snap.name : "");
+    $("sub").textContent = snap.date + " · " + snap.score.done + " of " + snap.score.total + " done";
+    $("score").textContent = snap.score.percent + "%";
+    $("scoreBar").style.width = snap.score.percent + "%";
+    $("water").textContent = snap.vitals.water;
+    $("tasks").innerHTML = list(snap.tasks, "title", "toggle_task");
+    $("habits").innerHTML = list(snap.habits, "name", "toggle_habit");
+  }
+
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-a]");
+    if (row) send(row.dataset.a, { id: row.dataset.id });
+  });
+  $("plus").onclick = () => snap && send("set_vital", { key: "water", value: snap.vitals.water + 1 });
+
+  parent.postMessage({ nap: 1, type: "ready" }, "*");
+</script>
+</body>
+</html>
