@@ -3,7 +3,7 @@
 The Year tab shows **one year at a time**. A row of year chips picks it. Each year has its own mindmap, drawn like the Goals mindmap but with a glowing centre, pill branches and ＋ buttons.
 
 ## Data (see gemini.md)
-`yearplans = {"2027": {title, nodes: [{id, parent, title, goal_id?}]}}`. Separate from `goalmap` (the life plan) and from `vitals.years` (word and wheel, SOP 10). A node with `goal_id` is a **goal leaf**: it shows that goal's title, steps done and achieved tick, and cannot have children. Goals are the same goals as in the Goals tab.
+`yearplans = {"2027": {title (default "2027 Focus"), nodes: [{id, parent, title, goal_id?}]}}`. Separate from `goalmap` (the life plan) and from `vitals.years` (word and wheel, SOP 10). A node with `goal_id` is a **goal leaf**: it shows that goal's title, steps done and achieved tick, and cannot have children. Goals are the same goals as in the Goals tab.
 
 ## API: `POST /api/yearplan` `{year, op, ...}` (logic in `tools/yearplan.py`)
 - `copy_life`: copy the top-level areas of the life plan (no goals). Only while the year has no branches.
@@ -16,6 +16,7 @@ The Year tab shows **one year at a time**. A row of year chips picks it. Each ye
 - The plan is created on first write. A year with a plan but no planner months still gets a chip.
 
 ## View (`web/year_plan.js`, `web/year_plan.css`)
-- Balanced left/right tree computed in JS (no library); links are curves tinted per area; centre bubble glows in the theme accent.
+- Balanced left/right tree computed in JS (no library). One colour only: the chosen theme's accent, for links, pills and the centre glow. Font: Anton, a tall condensed display face (self-hosted in `web/fonts/`, OFL): serious and poster-like; centre and area names are upper case.
+- Centre title: bold, all caps. Default is "<First name>'s 2027 Focus" when the signed-in Google name is known (cloud), else "2027 Focus"; the name is never stored in code. Tap the centre to rename. Plans saved with the older defaults ("2027 Plan", "2027 Action Plan") show the new default.
 - Tap a branch with children to fold or unfold it (remembered per device). ＋ adds a branch or a goal. ✎ renames or deletes. Tap a goal to edit it (the Goals editor).
 - Wider than the pane: zoomed to fit (not below 60%), then scrolls. Animation is off under reduced motion.

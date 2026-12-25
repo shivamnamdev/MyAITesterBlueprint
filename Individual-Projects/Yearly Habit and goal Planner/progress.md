@@ -174,3 +174,8 @@
 - Year tab shows one year at a time (chips), with a mindmap per year: glowing centre, pill branches, ＋ to add a branch or a goal, goals show steps done. `tools/yearplan.py`, `POST /api/yearplan`, `plan_year`/`plan_parent` on `/api/goal/add`, `web/year_plan.js`, `web/year_plan.css`. Stored in `yearplans`, separate from `vitals.years`.
 - Checked in headless Chrome with sample data at 1400 and 700 px wide (add, fold, goal leaf, year chips); not on a real device.
 
+## 2026-12-25: year plan look
+- One colour (theme accent) instead of a colour per area; title "<year> Action Plan"; Patrick Hand font self-hosted in `web/fonts/`.
+- Centre title is now "<First name>'s <year> Focus", bold and all caps.
+- Font changed from Patrick Hand to Anton (serious, condensed). Title never contains a hardcoded name: first name comes from the signed-in user.
+
