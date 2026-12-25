@@ -310,8 +310,25 @@ function yearStats(year) {
   return { months: ms.length, activeDays, pct: slots ? Math.round((ticks / slots) * 100) : 0, cells };
 }
 
+/* One year at a time (SOP 20): chips pick it; a year with a plan but no months still gets a chip. */
+function yearChoices() {
+  const years = new Set(plannerYears());
+  Object.keys(state.data.yearplans || {}).forEach((y) => years.add(Number(y)));
+  const picked = Number(localStorage.getItem("nap_year"));
+  if (picked >= 2000 && picked <= 2100) years.add(picked);
+  return [...years].sort((a, b) => b - a);
+}
+function selectedYear() {
+  const years = yearChoices(), picked = Number(localStorage.getItem("nap_year")), now = new Date().getFullYear();
+  return years.includes(picked) ? picked : years.includes(now) ? now : years[0];
+}
+window.selectedYear = selectedYear;
+
 function renderYear() {
-  $("#yearsStack").innerHTML = plannerYears().map((year) => {
+  const chosen = selectedYear();
+  const chips = `<div class="year-chips" role="group" aria-label="Year">${yearChoices().map((y) =>
+    `<button type="button" class="pill-act year-chip${y === chosen ? " active" : ""}" data-year-pick="${y}">${y}</button>`).join("")}<button type="button" class="pill-act year-chip" data-year-add aria-label="Add a year">＋ Year</button></div>`;
+  $("#yearsStack").innerHTML = chips + [chosen].map((year) => {
     const p = yearProfile(year);
     const lw = { ...DEFAULT_WHEEL, ...p.wheel };
     const st = yearStats(year);
@@ -328,6 +345,7 @@ function renderYear() {
         <h2>${year}</h2>
         <span>${st.months} ${st.months === 1 ? "month" : "months"} tracked · ${st.activeDays} active days · ${st.pct}% of habits done</span>
       </div>
+      <div class="bento yp-card" id="yearPlan"></div>
       <div class="year-top-grid">
         <div style="display:flex;flex-direction:column;gap:14px">
           <div class="bento bento-glow year-word-card">

@@ -165,6 +165,21 @@ class GoalAndQuestTests(ApiCase):
         self.assert_rejected("/api/goal/update", {"goal_id": "nope"}, 404)
         self.assert_rejected("/api/goal/add", {"title": ""}, 400)
 
+    def test_year_plan_branches_goals_and_cleanup(self):
+        self.post("/api/yearplan", {"year": 2027, "op": "add", "title": "Health"})
+        area = self.data()["yearplans"]["2027"]["nodes"][0]["id"]
+        self.post("/api/goal/add", {"title": "Run 10k", "plan_year": 2027, "plan_parent": area})
+        d = self.data()
+        goal = d["goals"][-1]
+        self.assertEqual(goal["deadline"], "2027-12-31")
+        self.assertEqual(d["yearplans"]["2027"]["nodes"][-1]["goal_id"], goal["id"])
+        self.assert_rejected("/api/goal/add", {"title": "Nope", "plan_year": 2027, "plan_parent": "missing"}, 404)
+        self.assert_rejected("/api/goal/add", {"title": "Nope", "plan_year": 1999}, 400)
+        self.assert_rejected("/api/yearplan", {"year": 2027, "op": "add", "title": ""}, 400)
+        self.assert_rejected("/api/yearplan", {"year": 2027, "op": "delete", "id": "missing"}, 404)
+        self.post("/api/goal/delete", {"goal_id": goal["id"]})
+        self.assertEqual([n["title"] for n in self.data()["yearplans"]["2027"]["nodes"]], ["Health"])
+
     def test_quests_toggle_add_delete_and_stay_deleted(self):
         self.post("/api/quest/toggle", {"quest_id": "q-1", "date": "2026-12-17"})
         self.assertEqual(self.data()["side_quests"][0]["completed_dates"], ["2026-12-17"])

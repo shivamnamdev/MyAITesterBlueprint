@@ -1,0 +1,49 @@
+/* Yearly plan mindmap (SOP 20). The stage is always dark, like the reference, in every theme. */
+.year-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.year-chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+.yp-card { margin: 0 0 14px; }
+.yp-stage { position: relative; margin-top: 10px; border-radius: 18px; overflow: hidden; color: #f3f5fb;
+  background: radial-gradient(ellipse 60% 70% at 50% 50%, color-mix(in srgb, var(--accent) 26%, #0a0c14) 0%, #090b12 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 30px 60px rgba(0, 0, 0, .35); }
+.yp-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1.4px); background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%); }
+.yp-scroll { position: relative; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+.yp-canvas { position: relative; margin: 0 auto; }
+.yp-canvas > svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.yp-canvas path { fill: none; stroke: hsl(var(--h) 85% 62%); stroke-width: 2; stroke-linecap: round; opacity: .75; filter: drop-shadow(0 0 4px hsl(var(--h) 90% 55% / .55)); }
+
+/* centre bubble */
+.yp-root { position: absolute; width: 128px; height: 128px; border-radius: 50%; border: 0; cursor: pointer; z-index: 2; color: #fff; font: inherit;
+  display: grid; place-items: center; padding: 14px; text-align: center; font-weight: 900; font-size: 15px; letter-spacing: .6px; text-transform: uppercase; line-height: 1.15;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 55%, #fff) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, #000) 100%);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 46px 10px var(--accent-glow), 0 10px 30px rgba(0, 0, 0, .5);
+  animation: yp-glow 4.5s ease-in-out infinite; }
+.yp-root span { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.yp-root:hover { transform: scale(1.03); }
+.yp-root-plus { position: absolute; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); background: #fff; color: #111; font: inherit; font-weight: 900; cursor: pointer; line-height: 1; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+@keyframes yp-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 64px 16px var(--accent-glow), 0 10px 30px rgba(0, 0, 0, .5); } }
+
+/* pill nodes */
+.yp-node { position: absolute; z-index: 1; height: 34px; display: flex; align-items: center; gap: 4px; padding: 0 5px 0 12px; border-radius: 999px; box-sizing: border-box;
+  border: 1px solid hsl(var(--h) 70% 62% / .6); font-size: 13px; font-weight: 700;
+  background: linear-gradient(rgba(14, 17, 28, .86), rgba(14, 17, 28, .86)), hsl(var(--h) 70% 50%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08); animation: yp-pop .28s ease-out both; }
+.yp-node.d1 { background: linear-gradient(hsl(var(--h) 60% 22% / .92), hsl(var(--h) 60% 14% / .92)); border-color: hsl(var(--h) 85% 65% / .85); font-weight: 900; font-size: 14px; }
+.yp-node.d3 { font-weight: 600; font-size: 12.5px; }
+.yp-node:hover { border-color: hsl(var(--h) 90% 72%); }
+.yp-name { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yp-goal { background: linear-gradient(90deg, hsl(var(--h) 70% 38% / .55) var(--pct), rgba(14, 17, 28, .88) var(--pct)); border-left: 3px solid hsl(var(--h) 85% 62%); }
+.yp-badge { flex: none; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #e8ebf5; }
+.yp-badge.ok { background: #1f9d63; color: #fff; }
+.yp-more { flex: none; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: hsl(var(--h) 80% 60% / .35); }
+.yp-mini { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #e8ebf5; font: inherit; font-size: 12px; line-height: 1; cursor: pointer; padding: 0; opacity: .55; }
+.yp-node:hover .yp-mini, .yp-mini:focus-visible { opacity: 1; }
+.yp-plus { background: hsl(var(--h) 80% 60%); border-color: transparent; color: #0a0c14; font-weight: 900; opacity: .9; }
+.yp-mini:hover { background: #fff; color: #111; opacity: 1; }
+@keyframes yp-pop { from { opacity: 0; transform: scale(.85); } }
+
+.yp-empty { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); text-align: center; z-index: 3; width: min(92%, 440px); font-size: 13px; color: #b8bfd0; }
+.yp-empty p { margin: 0 0 8px; }
+.yp-empty .btn-sort { width: auto; }
+@media (prefers-reduced-motion: reduce) { .yp-root, .yp-node { animation: none; } }
