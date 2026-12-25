@@ -21,3 +21,10 @@ The Year tab shows **one year at a time**. A row of year chips picks it. Each ye
 - Centre title: bold, all caps. Default is "<First name>'s 2027 Focus" when the signed-in Google name is known (cloud), else "2027 Focus"; locally (no sign-in) `/api/config` gives `user_name`, from `PLANNER_USER_NAME` or the computer account's full name, so the first name still shows; the name is never stored in code or data. Tap the centre to rename. Plans saved with the older defaults ("2027 Plan", "2027 Action Plan") show the new default.
 - Tap a branch with children to fold or unfold it (remembered per device). ＋ adds a branch or a goal. ✎ renames or deletes. Tap a goal to edit it (the Goals editor).
 - Wider than the pane: zoomed to fit (not below 60%), then scrolls. Animation is off under reduced motion.
+
+## Bubbles view (default) and Tree view
+- A **Bubbles / Tree** switch sits in the card header; the choice is remembered per device (`localStorage.nap_planview`, default `bubbles`). No data change: both views draw the same `yearplans` nodes.
+- Bubbles: the centre circle (plan title) with the top-level areas as outlined circles around it, joined by dashed lines. Each shows a number badge, the name in capitals and a line under it: "Open to start" (no children), "N branches", "N goals", or for a goal leaf its steps ("3/5 steps", "Achieved") with a progress ring.
+- Tap a circle with branches (or an empty one) to open it: it becomes the centre and its children spread around it. **‹ Back** goes up one level; tap the centre to rename or delete it; ＋ under the centre adds inside it. Tap a goal circle to edit the goal. ✎ on a circle renames or deletes it.
+- Sizing follows the pane width (measured, not CSS breakpoints): circle diameter 88 to 132 px, the ring is an ellipse grown until no two circles touch and none touches the centre, and the centre circle shrinks on narrow panes. So phones, tablets and desktops all fit without sideways scrolling.
+- Which area is open is kept in memory only; it resets when the year changes or the area is deleted.

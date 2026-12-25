@@ -182,4 +182,5 @@
 - Local mode: `/api/config` returns `user_name` (env `PLANNER_USER_NAME`, else the OS account's full name), so the Focus title shows the first name without a sign-in.
 - Centre circle grows with the title so "<Name>'s" never splits across lines.
 
+- Year plan: Bubbles view (circles around the centre, tap to open, Back) added next to the Tree view; switch remembered per device.
 - 2026-12-25: Tabs reordered and renamed: Today, Week, Month, Annual (was Year), Life (was Goals). Labels only; view ids and `#` links unchanged (SOP 14d).
