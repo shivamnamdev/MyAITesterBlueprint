@@ -11,6 +11,8 @@
   const owner = () => ((window.Auth && Auth.name) || "").trim().split(/\s+/)[0];
   const defaultTitle = () => (owner() ? `${owner()}'s ${year()} Focus` : `${year()} Focus`);
   const planTitle = (p) => (!p.title || [`${year()} Plan`, `${year()} Action Plan`].includes(p.title) ? defaultTitle() : p.title);
+  let focus = null, focusYear = null;   // bubbles view: the open area (null = the whole plan), in memory only
+  const mode = () => (localStorage.getItem("nap_planview") === "tree" ? "tree" : "bubbles");
   const nodeById = (id) => plan().nodes.find((n) => n.id === id);
   const kids = (id) => plan().nodes.filter((n) => n.parent === id);
   const goalOf = (n) => (n.goal_id ? (state.data.goals || []).find((g) => g.id === n.goal_id) : null);
@@ -26,12 +28,12 @@
     ctx.font = `400 ${size}px ${FONT}`;
     return ctx.measureText(text).width;
   };
-  /* The circle grows until the longest word (e.g. "SHIVAM'S") fits on one line; past MAX_R the lettering shrinks instead. */
-  function fitRoot(title) {
+  /* The circle grows until the longest word (e.g. "PRIYA'S") fits on one line; past MAX_R the lettering shrinks instead. */
+  function fitRoot(title, maxR = MAX_R) {
     const longest = Math.max(...title.toUpperCase().split(/\s+/).map((w) => textWidth(w, 26) + w.length * 1.2));
     const need = (longest + 40) / 2 * 1.15;   // lines near the rim have less room than the middle line
-    ROOT_R = Math.min(MAX_R, Math.max(MIN_R, Math.ceil(need)));
-    ROOT_FONT = need > MAX_R ? Math.max(14, Math.floor(26 * (MAX_R / need))) : 26;
+    ROOT_R = Math.min(maxR, Math.max(Math.min(MIN_R, maxR), Math.ceil(need)));
+    ROOT_FONT = need > maxR ? Math.max(12, Math.floor(26 * (maxR / need))) : 26;
   }
   const progress = (g) => {
     const done = g.steps.filter((s) => s.done).length;
@@ -103,31 +105,112 @@
     </div>`;
   };
 
+  const stageNote = (p, hasLife) => {
+    const here = focus ? nodeById(focus) : null;
+    if (here ? kids(focus).length : p.nodes.length) return "";
+    return `<div class="yp-empty"><p>Tap ＋ under the centre to add ${here ? "the first branch here" : "your first area"}${!here && hasLife ? ", or start from your life plan" : ""}.</p>${!here && hasLife ? `<button type="button" class="btn-sort" data-yp-copy>Copy areas from my Life Plan</button>` : ""}</div>`;
+  };
+
   function draw() {
     const box = $("#yearPlan");
     if (!box) return;
-    const y = year(), p = plan();
+    const y = year(), p = plan(), m = mode();
+    if (focusYear !== y) { focus = null; focusYear = y; }
+    if (focus && !nodeById(focus)) focus = null;
+    const hasLife = ((state.data.goalmap || {}).nodes || []).some((n) => n.parent === null);
+    const goalsDone = p.nodes.filter((n) => goalOf(n)).map((n) => progress(goalOf(n)));
+    const sub = goalsDone.length ? `${goalsDone.filter((g) => g.achieved).length}/${goalsDone.length} goals achieved` : `What will you do in ${y}? Add the next step`;
+    const sw = (v, t) => `<button type="button" data-yp-view="${v}" class="${m === v ? "on" : ""}" aria-pressed="${m === v}">${t}</button>`;
+    box.innerHTML = `
+      <div class="bento-head"><span class="bento-label">✦ ${y} FOCUS</span>
+        <span class="yp-head-r"><span class="bento-sub">${esc(sub)}</span><span class="yp-switch" role="group" aria-label="View">${sw("bubbles", "Bubbles")}${sw("tree", "Tree")}</span></span></div>
+      <div class="yp-stage"></div>`;
+    const stage = box.querySelector(".yp-stage");
+    if (m === "tree") drawTree(stage, p, hasLife); else drawBubbles(stage, p, hasLife);
+  }
+
+  function drawTree(stage, p, hasLife) {
     fitRoot(planTitle(p));
     const L = layout();
     const W = PAD * 2 + L.left + L.right, H = PAD * 2 + L.height;
     const cx = PAD + L.left, cy = PAD + L.height / 2;
-    const empty = !p.nodes.length, hasLife = ((state.data.goalmap || {}).nodes || []).some((n) => n.parent === null);
-    const goalsDone = p.nodes.filter((n) => goalOf(n)).map((n) => progress(goalOf(n)));
-    const sub = goalsDone.length ? `${goalsDone.filter((g) => g.achieved).length}/${goalsDone.length} goals achieved` : "What will you do in ${y}? Add the next step";
-    box.innerHTML = `
-      <div class="bento-head"><span class="bento-label">✦ ${y} FOCUS</span><span class="bento-sub">${esc(sub)}</span></div>
-      <div class="yp-stage"><div class="yp-scroll"><div class="yp-canvas" style="width:${W}px;height:${H}px">
+    stage.innerHTML = `<div class="yp-scroll"><div class="yp-canvas" style="width:${W}px;height:${H}px">
         <svg width="${W}" height="${H}" aria-hidden="true"><g transform="translate(${cx} ${cy})">${L.links.map((k) => `<path d="${k.d}"/>`).join("")}</g></svg>
         <button type="button" class="yp-root" data-yp-edit="root" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px;width:${ROOT_R * 2}px;height:${ROOT_R * 2}px;font-size:${ROOT_FONT}px"><span>${esc(planTitle(p))}</span></button>
         <button type="button" class="yp-root-plus" data-yp-add="root" aria-label="Add an area" style="left:${cx - 14}px;top:${cy + ROOT_R - 12}px">＋</button>
         ${L.items.map((o) => pill(o, cx, cy)).join("")}
-      </div></div>
-      ${empty ? `<div class="yp-empty"><p>Tap ＋ under the centre to add your first area${hasLife ? ", or start from your life plan" : ""}.</p>${hasLife ? `<button type="button" class="btn-sort" data-yp-copy>Copy areas from my Life Plan</button>` : ""}</div>` : ""}
-      </div>`;
-    const scroll = box.querySelector(".yp-scroll"), canvas = box.querySelector(".yp-canvas");
+      </div></div>${stageNote(p, hasLife)}`;
+    const scroll = stage.querySelector(".yp-scroll"), canvas = stage.querySelector(".yp-canvas");
     const zoom = Math.max(MIN_ZOOM, Math.min(1, (scroll.clientWidth || W) / W));
     canvas.style.zoom = zoom;
     scroll.scrollLeft = Math.max(0, (scroll.scrollWidth - scroll.clientWidth) / 2);
+  }
+
+  /* ---------- bubbles: circles around the centre ---------- */
+  const subline = (n) => {
+    const g = goalOf(n);
+    if (g) { const p = progress(g); return p.achieved ? "Achieved" : p.total ? `${p.done}/${p.total} steps` : "No steps yet"; }
+    const k = kids(n.id);
+    if (!k.length) return "Open to start";
+    if (k.every((c) => c.goal_id)) return `${k.length} goal${k.length > 1 ? "s" : ""}`;
+    return `${k.length} branch${k.length > 1 ? "es" : ""}`;
+  };
+
+  function drawBubbles(stage, p, hasLife) {
+    const W = Math.max(280, stage.clientWidth || 600);
+    const here = focus ? nodeById(focus) : null;
+    const items = kids(focus);
+    const N = items.length;
+    fitRoot(here ? label(here) : planTitle(p), Math.max(56, Math.min(MAX_R, Math.round(W * 0.17))));
+    let d = W >= 900 ? 132 : W >= 640 ? 120 : W >= 440 ? 104 : 80;
+    d = Math.max(72, d - Math.max(0, N - 10) * 3);
+    const gap = 14, clear = ROOT_R + d / 2 + 26;
+    const rx = Math.max(clear, (W - d) / 2 - 10);
+    const a0 = N === 2 ? Math.PI : -Math.PI / 2;   // two areas sit left and right of the centre
+    const spots = (ry) => items.map((_, i) => { const a = a0 + (2 * Math.PI * i) / N; return { x: rx * Math.cos(a), y: ry * Math.sin(a) }; });
+    const fits = (pts) => pts.every((a, i) => Math.hypot(a.x, a.y) >= clear && pts.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.y - b.y) >= d + gap));
+    let ry = N <= 2 ? 0 : Math.round(rx * 0.5);
+    while (N && !fits(spots(ry)) && ry < 1200) ry += 12;
+    const top = here ? 46 : 0;
+    /* a ring that would stretch into a tall tower (many areas, narrow pane) becomes rows under the centre instead */
+    const grid = N > 5 && ry > Math.max(rx * 1.3, 260);
+    let pts, H, cx = W / 2, cy, lines = "";
+    if (grid) {
+      const cols = Math.max(1, Math.floor((W - 16 + gap) / (d + gap))), rows = Math.ceil(N / cols);
+      cy = top + 12 + ROOT_R + 8;
+      pts = items.map((_, i) => { const r = Math.floor(i / cols), cnt = Math.min(cols, N - r * cols); return { x: (i % cols - (cnt - 1) / 2) * (d + gap), y: ROOT_R + 40 + d / 2 + r * (d + gap) }; });
+      H = Math.round(cy + ROOT_R + 40 + rows * (d + gap) + 6);
+    } else {
+      pts = spots(ry);
+      const inner = Math.max(2 * (ry + d / 2), 2 * ROOT_R + 70);
+      H = Math.round(top + 24 + inner); cy = top + 12 + inner / 2;
+      lines = pts.map((o) => {
+        const len = Math.hypot(o.x, o.y), ux = o.x / len, uy = o.y / len, r0 = ROOT_R - 2, r1 = len - d / 2 + 2;
+        return `<line x1="${(cx + ux * r0).toFixed(1)}" y1="${(cy + uy * r0).toFixed(1)}" x2="${(cx + ux * r1).toFixed(1)}" y2="${(cy + uy * r1).toFixed(1)}"/>`;
+      }).join("");
+    }
+    const avail = d * 0.76, big = d > 110 ? 18 : 16;
+    const bubble = (n, i) => {
+      const g = goalOf(n), pr = g ? progress(g) : null, o = pts[i];
+      const name = label(n).toUpperCase();
+      const longest = Math.max(...name.split(/\s+/).map((w) => textWidth(w, 15) + w.length * 0.8));
+      const fs = Math.max(11, Math.min(big, Math.floor((15 * avail) / longest)));
+      const open = g ? `data-yp-goal="${esc(g.id)}"` : `data-yp-open="${esc(n.id)}"`;
+      return `<div class="yp-bub${g ? " yp-goal" : ""}" style="left:${Math.round(cx + o.x - d / 2)}px;top:${Math.round(cy + o.y - d / 2)}px;width:${d}px;height:${d}px;${pr ? `--pct:${pr.pct}%;` : ""}animation-delay:${i * 40}ms">
+        <button type="button" class="yp-bub-main" ${open} aria-label="${esc(label(n))}, ${esc(subline(n))}"><span class="yp-bub-name" style="font-size:${fs}px">${esc(label(n))}</span><span class="yp-bub-sub">${esc(subline(n))}</span></button>
+        <span class="yp-bub-n" aria-hidden="true">${i + 1}</span>
+        <button type="button" class="yp-bub-edit" data-yp-edit="${esc(n.id)}" aria-label="Edit ${esc(label(n))}">✎</button>
+      </div>`;
+    };
+    const crumb = here ? `<button type="button" class="yp-back" data-yp-back>‹ Back</button><span class="yp-crumb">${esc(year())}${(function path(n) { const par = n.parent ? nodeById(n.parent) : null; return (par ? path(par) : "") + " › " + esc(label(n)); })(here)}</span>` : "";
+    const id = here ? esc(here.id) : "root";
+    stage.innerHTML = `<div class="yp-bubbles" style="height:${H}px">
+        ${crumb}
+        <svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>
+        <button type="button" class="yp-root" data-yp-edit="${id}" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px;width:${ROOT_R * 2}px;height:${ROOT_R * 2}px;font-size:${ROOT_FONT}px"><span>${esc(here ? label(here) : planTitle(p))}</span></button>
+        <button type="button" class="yp-root-plus" data-yp-add="${id}" aria-label="Add inside ${esc(here ? label(here) : "the plan")}" style="left:${cx - 14}px;top:${cy + ROOT_R - 12}px">＋</button>
+        ${items.map(bubble).join("")}
+      </div>${stageNote(p, hasLife)}`;
   }
 
   /* ---------- changes ---------- */
@@ -221,7 +304,10 @@
     const el = e.target.closest("button");
     if (!el) return;
     const d = el.dataset;
-    if (d.yearPick) { localStorage.setItem("nap_year", d.yearPick); renderYear(); }
+    if (d.ypView) { localStorage.setItem("nap_planview", d.ypView === "tree" ? "tree" : "bubbles"); draw(); }
+    else if (d.ypOpen) { focus = d.ypOpen; draw(); }
+    else if ("ypBack" in d) { const n = focus && nodeById(focus); focus = n && n.parent ? n.parent : null; draw(); }
+    else if (d.yearPick) { localStorage.setItem("nap_year", d.yearPick); renderYear(); }
     else if ("yearAdd" in d) addYear();
     else if (d.ypFold) { setFold(d.ypFold, !isFolded(d.ypFold)); draw(); }
     else if (d.ypGoal) window.editGoal(d.ypGoal);
