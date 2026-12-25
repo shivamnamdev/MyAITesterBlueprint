@@ -17,6 +17,6 @@ The Year tab shows **one year at a time**. A row of year chips picks it. Each ye
 
 ## View (`web/year_plan.js`, `web/year_plan.css`)
 - Balanced left/right tree computed in JS (no library). One colour only: the chosen theme's accent, for links, pills and the centre glow. Font: Anton, a tall condensed display face (self-hosted in `web/fonts/`, OFL): serious and poster-like; centre and area names are upper case.
-- Centre title: bold, all caps. Default is "<First name>'s 2027 Focus" when the signed-in Google name is known (cloud), else "2027 Focus"; the name is never stored in code. Tap the centre to rename. Plans saved with the older defaults ("2027 Plan", "2027 Action Plan") show the new default.
+- Centre title: bold, all caps. Default is "<First name>'s 2027 Focus" when the signed-in Google name is known (cloud), else "2027 Focus"; locally (no sign-in) `/api/config` gives `user_name`, from `PLANNER_USER_NAME` or the computer account's full name, so the first name still shows; the name is never stored in code or data. Tap the centre to rename. Plans saved with the older defaults ("2027 Plan", "2027 Action Plan") show the new default.
 - Tap a branch with children to fold or unfold it (remembered per device). ＋ adds a branch or a goal. ✎ renames or deletes. Tap a goal to edit it (the Goals editor).
 - Wider than the pane: zoomed to fit (not below 60%), then scrolls. Animation is off under reduced motion.

@@ -292,14 +292,14 @@ class StoreTests(CloudCase):
 
 class LocalModeUnchangedTests(unittest.TestCase):
     def test_config_says_local_and_data_needs_no_login(self):
-        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"PLANNER_MODE": ""}):
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"PLANNER_MODE": "", "PLANNER_USER_NAME": "Ada Lovelace"}):
             f = Path(t) / "d.json"
             f.write_text(json.dumps({"months": [], "goals": []}))
             with mock.patch.object(server, "DATA_FILE", f):
                 httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.PlannerHandler)
                 threading.Thread(target=httpd.serve_forever, daemon=True).start()
                 try:
-                    for path, want in [("/api/config", {"cloud": False}), ("/api/data", None)]:
+                    for path, want in [("/api/config", {"cloud": False, "user_name": "Ada"}), ("/api/data", None)]:
                         c = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)
                         c.request("GET", path)
                         r = c.getresponse()
