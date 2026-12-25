@@ -7,10 +7,10 @@
   const year = () => selectedYear();
   const plan = () => (state.data.yearplans || {})[String(year())] || { title: "", nodes: [] };
   /* default title: "<First name>'s 2027 Focus" when signed in (cloud), else "2027 Focus".
-     Plans saved with an older default ("2027 Plan", "2027 Action Plan") show the new one. */
+     Plans saved with a default title ("2027 Plan", "2027 Action Plan", or "2027 Focus", which the server stores on the first edit) show the personal one. */
   const owner = () => ((window.Auth && Auth.name) || "").trim().split(/\s+/)[0];
   const defaultTitle = () => (owner() ? `${owner()}'s ${year()} Focus` : `${year()} Focus`);
-  const planTitle = (p) => (!p.title || [`${year()} Plan`, `${year()} Action Plan`].includes(p.title) ? defaultTitle() : p.title);
+  const planTitle = (p) => (!p.title || [`${year()} Plan`, `${year()} Action Plan`, `${year()} Focus`].includes(p.title) ? defaultTitle() : p.title);
   let focus = null, focusYear = null;   // bubbles view: the open area (null = the whole plan), in memory only
   const mode = () => (localStorage.getItem("nap_planview") === "tree" ? "tree" : "bubbles");
   const nodeById = (id) => plan().nodes.find((n) => n.id === id);

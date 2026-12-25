@@ -28,3 +28,5 @@ The Year tab shows **one year at a time**. A row of year chips picks it. Each ye
 - Tap a circle with branches (or an empty one) to open it: it becomes the centre and its children spread around it. **‹ Back** goes up one level; tap the centre to rename or delete it; ＋ under the centre adds inside it. Tap a goal circle to edit the goal. ✎ on a circle renames or deletes it.
 - Sizing follows the pane width (measured, not CSS breakpoints): circle diameter 88 to 132 px, the ring is an ellipse grown until no two circles touch and none touches the centre, and the centre circle shrinks on narrow panes. So phones, tablets and desktops all fit without sideways scrolling.
 - Which area is open is kept in memory only; it resets when the year changes or the area is deleted.
+
+- Fix: the server stores "<year> Focus" as the title on the first edit, so that exact text is also treated as a default (shows "<First name>'s <year> Focus"). Only a title the user typed that differs from the defaults is kept.
