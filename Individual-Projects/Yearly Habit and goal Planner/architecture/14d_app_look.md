@@ -22,6 +22,8 @@ A floating browser-style bar centred above the window. `web/glass_dock.js`; hidd
 | All tabs | Lists the tabs. ⌥1 to ⌥5 jump to them. |
 
 The tab is kept in the address as `#today`, `#week`, `#year`, `#month`, `#goals`, so a reload or a copied link opens it.
+
+**Tab order and names:** Today, Week, Month, Annual, Life. Annual is the old Year tab and Life is the old Goals tab; only the labels and order changed. The internal view ids (`year`, `goals`, `matrix`) and the address hashes above stay as they were, so old links and bookmarks keep working. Labels live in two places and must change together: `web/index.html` (order and text) and `VIEWS` in `web/glass_dock.js` (labels, and the ⌥1 to ⌥5 order).
 Shortcuts are ignored while typing, while a dialog is open and on the sign-in screen.
 
 The pane's native scrollbar is hidden. `glass.js` draws a thin one that shows while scrolling (and can be dragged), fades out about a second later, and stops 40px short of the top and bottom so it never crosses the rounded corners. Safari cannot reliably fade a native scrollbar, hence our own.
