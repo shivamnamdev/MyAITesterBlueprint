@@ -131,7 +131,10 @@
     const dev = deviceOf(raw);
     const tiles = DEVICE_TILES.filter(([k]) => typeof dev[k] === "number");
     const right = tiles.length ? `${esc(dev.source || "device")} · ${agoText(dev.updated_at)}` : "";
+    const staleH = window.DayLogic ? DayLogic.deviceStaleHours(state.data, Date.now()) : null;
+    const stale = staleH === null ? "" : `<div class="t-dev-stale">Last synced ${staleH >= 48 ? `${Math.floor(staleH / 24)} d` : `${staleH} h`} ago. Check the automation on your phone.</div>`;
     card("#todayDevice", "move", "DEVICE", right, `
+      ${stale}
       ${tiles.length ? `<div class="t-dev-grid">${tiles.map(([k, label, fmt]) => `<div class="t-dev-tile"><b>${fmt(dev[k])}</b><span>${label}</span></div>`).join("")}</div>`
         : `<div class="t-empty">Nothing from a phone or watch yet. Connect one and today's steps, sleep and heart rate show up here.</div>`}
       <button class="t-btn ${tiles.length ? "ghost" : "hot"}" data-act="device-connect" style="margin-top:10px">${tiles.length ? "Manage devices" : "Connect a device"}</button>`);

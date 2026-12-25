@@ -16,17 +16,23 @@
     const v = ((data.vitals || {}).days || {})[iso] || {};
     const top3 = (v.top3 || []).filter((t) => t && t.text).map((t) => ({ text: t.text, done: !!t.done }));
     const quests = (data.side_quests || []).filter((q) => (q.completed_dates || []).includes(iso)).map((q) => q.title);
+    const dev = (v.device && typeof v.device === "object") ? v.device : {};
+    const typedSleep = num(v.sleep), typedMove = num(v.move);
     const f = {
       iso, year: y, month: m, day: d, hasMonth: !!month,
+      steps: num(dev.steps), restingHr: num(dev.resting_hr), hrv: num(dev.hrv_ms), activeKcal: num(dev.active_kcal),
+      weightKg: num(dev.weight_kg), mindful: num(dev.mindful_min), deviceSource: dev.source || "",
+      sleepFromDevice: typedSleep === null && num(dev.sleep_h) !== null,
+      moveFromDevice: typedMove === null && num(dev.move_min) !== null,
       habits, habitsDone: habits.filter((h) => h.done).length, habitsTotal: habits.length,
       tasks, tasksDone: tasks.filter((t) => t.done).length, tasksTotal: tasks.length,
-      water: num(v.water), sleep: num(v.sleep), move: num(v.move), reading: num(v.reading),
+      water: num(v.water), sleep: typedSleep !== null ? typedSleep : num(dev.sleep_h), move: typedMove !== null ? typedMove : num(dev.move_min), reading: num(v.reading),
       mood: v.mood || "", energy: v.energy || "", oneLine: v.one_line || "",
       top3, top3Done: top3.filter((t) => t.done).length, quests,
     };
     f.score = f.habitsTotal + f.tasksTotal ? Math.round(((f.habitsDone + f.tasksDone) / (f.habitsTotal + f.tasksTotal)) * 100) : null;
     f.hasData = f.habitsDone > 0 || f.tasksTotal > 0 || top3.length > 0 || quests.length > 0 || !!f.oneLine || !!f.mood || !!f.energy ||
-      [f.water, f.sleep, f.move, f.reading].some((x) => x !== null && x > 0);
+      [f.water, f.sleep, f.move, f.reading, f.steps, f.restingHr, f.hrv, f.activeKcal, f.weightKg, f.mindful].some((x) => x !== null && x > 0);
     return f;
   }
 
@@ -40,6 +46,8 @@
     { key: "water", label: "Water", val: (f) => f.water, text: (f) => withUnit(f.water, " glasses") },
     { key: "sleep", label: "Sleep", val: (f) => f.sleep, text: (f) => withUnit(f.sleep, " h") },
     { key: "move", label: "Movement", val: (f) => f.move, text: (f) => withUnit(f.move, " min") },
+    { key: "steps", label: "Steps", val: (f) => f.steps, text: (f) => (f.steps === null ? "–" : f.steps.toLocaleString("en-US")) },
+    { key: "restinghr", label: "Resting HR", val: (f) => f.restingHr, text: (f) => withUnit(f.restingHr, " bpm") },
     { key: "reading", label: "Reading", val: (f) => f.reading, text: (f) => withUnit(f.reading, " pages") },
     { key: "mood", label: "Mood", val: () => null, text: (f) => f.mood || "–" },
     { key: "energy", label: "Energy", val: () => null, text: (f) => f.energy || "–" },
@@ -66,7 +74,26 @@
     return { columns: cols.map((c) => ({ year: c.year, iso: c.iso, hasData: c.facts.hasData, oneLine: c.facts.oneLine })), rows };
   }
 
-  const api = { dayFacts, compareYears, validDate, ROWS };
+  /** Newest `device.updated_at` across all days, as epoch ms; null when no device ever pushed. */
+  function lastDeviceSync(data) {
+    let best = null;
+    Object.values(((data || {}).vitals || {}).days || {}).forEach((d) => {
+      const t = d && d.device && Date.parse(d.device.updated_at);
+      if (Number.isFinite(t) && (best === null || t > best)) best = t;
+    });
+    return best;
+  }
+
+  const STALE_HOURS = 36;
+  /** Hours since the last device push when that is over STALE_HOURS, else null (also null when never connected). */
+  function deviceStaleHours(data, nowMs) {
+    const t = lastDeviceSync(data);
+    if (t === null) return null;
+    const h = (nowMs - t) / 3600000;
+    return h > STALE_HOURS ? Math.floor(h) : null;
+  }
+
+  const api = { dayFacts, compareYears, validDate, ROWS, lastDeviceSync, deviceStaleHours, STALE_HOURS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DayLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

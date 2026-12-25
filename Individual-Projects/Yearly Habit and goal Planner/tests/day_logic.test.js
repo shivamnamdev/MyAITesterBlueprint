@@ -47,3 +47,24 @@ test("29 Feb only compares years that have one", () => {
   const leap = { months: [month(2024, 2, [], {}), month(2025, 2, [], {}), month(2028, 2, [], {})], vitals: { days: {} } };
   assert.deepEqual(L.compareYears(leap, "2028-02-29").columns.map((x) => x.year), [2028, 2024]);
 });
+
+test("device values: sleep/move fall back to the device, typed wins, extras are exposed", () => {
+  const data = { months: [], vitals: { days: {
+    "2026-12-20": { device: { steps: 8421, resting_hr: 58, sleep_h: 7.2, move_min: 34, source: "apple-health", updated_at: "2026-12-20T20:00:00Z" } },
+    "2026-12-21": { sleep: 5, device: { sleep_h: 7.2, move_min: 10 } },
+  } } };
+  const a = L.dayFacts(data, "2026-12-20");
+  assert.deepEqual([a.sleep, a.sleepFromDevice, a.move, a.moveFromDevice, a.steps, a.restingHr, a.deviceSource], [7.2, true, 34, true, 8421, 58, "apple-health"]);
+  assert.equal(a.hasData, true);
+  const b = L.dayFacts(data, "2026-12-21");
+  assert.deepEqual([b.sleep, b.sleepFromDevice, b.move, b.moveFromDevice], [5, false, 10, true]);
+});
+
+test("deviceStaleHours: null when never connected or fresh; hours when older than 36 h", () => {
+  const at = (iso) => ({ vitals: { days: { "2026-12-01": { device: { updated_at: iso } } } } });
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  assert.equal(L.deviceStaleHours({ vitals: { days: {} } }, now), null);
+  assert.equal(L.deviceStaleHours(at("2026-12-22T00:00:00Z"), now), null); // 12 h
+  assert.equal(L.deviceStaleHours(at("2026-12-20T12:00:00Z"), now), 48);
+  assert.equal(L.deviceStaleHours(at("2026-12-21T00:00:00Z"), now), null); // exactly 36 h is not stale
+});

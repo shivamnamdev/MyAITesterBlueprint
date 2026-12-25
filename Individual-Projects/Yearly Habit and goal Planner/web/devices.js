@@ -15,13 +15,23 @@
       <p>1. Shortcuts &rarr; Automation &rarr; Time of Day (9 pm, daily).<br>
       2. <b>Find Health Samples</b> (Steps, today) &rarr; <b>Calculate Statistics</b> (Sum). Repeat for Sleep or Exercise if you want them.<br>
       3. <b>Get Contents of URL</b>: URL <code>${esc(url)}</code>, Method POST, header <code>Authorization: Bearer …</code>, JSON body with <code>date</code> (Format Date, yyyy-MM-dd) and <code>metrics</code>.<br>
-      Android: Tasker or MacroDroid can send the same request from Health Connect values.</p>
+      </p>
+      <h4>Android: HTTP Shortcuts or Tasker</h4>
+      <p>1. Install <b>HTTP Shortcuts</b> (free) and make a shortcut: Method POST, URL <code>${esc(url)}</code>.<br>
+      2. Header <code>Authorization</code> = <code>Bearer …</code>, header <code>Content-Type</code> = <code>application/json</code>.<br>
+      3. Body type JSON: <code>{"source":"android","metrics":{"steps":8421}}</code>. Add a schedule (daily, 9 pm) or a trigger from Tasker / MacroDroid with the value read from Health Connect.<br>
+      Each key can push up to 60 times an hour.</p>
       <p>Allowed numbers: steps, sleep_h, move_min, active_kcal, resting_hr, hrv_ms, weight_kg, mindful_min. Anything you type on Today wins over a device value.</p>`;
+  }
+
+  function ago(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    return mins < 2 ? "just now" : mins < 90 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`;
   }
 
   function render(tokens, fresh) {
     const rows = tokens.map((t) => `
-      <div class="dev-row"><b>${esc(t.label)}</b><small>added ${esc(String(t.created).slice(0, 10))}</small>
+      <div class="dev-row"><b>${esc(t.label)}</b><small>added ${esc(String(t.created).slice(0, 10))} · ${t.last_used ? `last used ${esc(ago(t.last_used))}` : "never used"}</small>
         <button class="rm-btn" type="button" title="Revoke" aria-label="Revoke ${esc(t.label)}" onclick="revokeDeviceToken('${esc(t.id)}')">×</button></div>`).join("");
     openModal("Connect a device", `
       <div class="dev-modal">

@@ -97,6 +97,47 @@ class TokenStore(unittest.TestCase):
             self.assertIsNone(self.t.resolve(junk))
 
 
+class RateAndLastUsed(unittest.TestCase):
+    def setUp(self):
+        import tempfile, pathlib
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = pathlib.Path(self.tmp.name) / "tok.json"
+        self.clock = [1_800_000_000.0]
+        self.nowt = [dt.datetime(2026, 12, 22, 7, 0, tzinfo=dt.timezone.utc)]
+        self.t = device_tokens.DeviceTokens(device_tokens.FileBackend(self.path),
+                                            now=lambda: self.nowt[0].isoformat(), clock=lambda: self.clock[0])
+        self.token, self.row = self.t.create("u1", "phone")
+
+    def test_limit_then_reset_next_hour(self):
+        for _ in range(device_tokens.RATE_LIMIT):
+            self.assertEqual(self.t.touch("u1", self.token), (True, 0))
+        ok, retry = self.t.touch("u1", self.token)
+        self.assertFalse(ok)
+        self.assertTrue(1 <= retry <= 3601)
+        self.clock[0] += 3600
+        self.assertTrue(self.t.touch("u1", self.token)[0])
+
+    def test_limit_is_per_key(self):
+        other, _ = self.t.create("u1", "watch")
+        for _ in range(device_tokens.RATE_LIMIT):
+            self.t.touch("u1", self.token)
+        self.assertFalse(self.t.touch("u1", self.token)[0])
+        self.assertTrue(self.t.touch("u1", other)[0])
+
+    def test_last_used_is_stamped_and_throttled(self):
+        self.assertIsNone(self.t.list("u1")[0]["last_used"])
+        self.t.touch("u1", self.token)
+        first = self.t.list("u1")[0]["last_used"]
+        self.assertEqual(first, self.nowt[0].isoformat())
+        self.nowt[0] += dt.timedelta(seconds=30)
+        self.t.touch("u1", self.token)
+        self.assertEqual(self.t.list("u1")[0]["last_used"], first)  # within a minute: not rewritten
+        self.nowt[0] += dt.timedelta(seconds=60)
+        self.t.touch("u1", self.token)
+        self.assertEqual(self.t.list("u1")[0]["last_used"], self.nowt[0].isoformat())
+
+
 class LocalApi(ApiCase):
     def setUp(self):
         super().setUp()
@@ -129,6 +170,16 @@ class LocalApi(ApiCase):
         self.assertEqual([t["id"] for t in self.call("GET", "/api/devices")[1]["tokens"]], [tid])
         self.assertEqual(self.call("POST", "/api/devices/revoke", {"id": tid})[0], 200)
         self.assertEqual(self.ingest({"metrics": {"steps": 1}}, token)[0], 401)
+
+    def test_429_after_the_hourly_limit_and_last_used_listed(self):
+        token, _ = self.new_token()
+        self.assertIsNone(self.call("GET", "/api/devices")[1]["tokens"][0]["last_used"])
+        for _ in range(device_tokens.RATE_LIMIT):
+            self.assertEqual(self.ingest({"metrics": {"steps": 1}}, token)[0], 200)
+        code, res = self.ingest({"metrics": {"steps": 2}}, token)
+        self.assertEqual(code, 429)
+        self.assertIn("Too many", res["error"])
+        self.assertIsNotNone(self.call("GET", "/api/devices")[1]["tokens"][0]["last_used"])
 
     def test_auth_and_input_errors(self):
         token, _ = self.new_token()
