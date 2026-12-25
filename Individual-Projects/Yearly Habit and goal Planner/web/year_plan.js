@@ -43,7 +43,7 @@
     const total = areas.reduce((s, a) => s + leaves(a), 0);
     const right = [], left = [];
     let acc = 0;
-    areas.forEach((a) => { (acc < total / 2 ? right : left).push(a); acc += leaves(a); });
+    areas.forEach((a) => { (acc + leaves(a) / 2 <= total / 2 ? right : left).push(a); acc += leaves(a); });   // by the area's midpoint, so two areas always split
     const items = [], links = [];
     const side = (list, dir) => {
       const colW = [];
