@@ -179,4 +179,5 @@
 - Centre title is now "<First name>'s <year> Focus", bold and all caps.
 - Font changed from Patrick Hand to Anton (serious, condensed). Title never contains a hardcoded name: first name comes from the signed-in user.
 - Local mode: `/api/config` returns `user_name` (env `PLANNER_USER_NAME`, else the OS account's full name), so the Focus title shows the first name without a sign-in.
+- Centre circle grows with the title so "<Name>'s" never splits across lines.
 
