@@ -27,6 +27,7 @@ import goal_actions  # noqa: E402
 import finance  # noqa: E402
 import month_manager  # noqa: E402
 import year_profiles  # noqa: E402
+import yearplan  # noqa: E402
 import device_ingest  # noqa: E402
 import device_tokens  # noqa: E402
 import dashboard_prefs  # noqa: E402
@@ -664,6 +665,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"ok": True, "data": data})
                 return
 
+            if parsed.path == "/api/yearplan":
+                try:
+                    yearplan.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
             if parsed.path == "/api/finance":
                 try:
                     finance.apply(data, body)
@@ -738,6 +752,7 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     return
                 goal_actions.drop_all(data, goal, body.get("today"))
                 data["goals"].remove(goal)
+                yearplan.forget_goal(data, goal["id"])
                 bury(data, "goals", goal["title"])
                 save_data(data)
                 self._send_json(200, {"ok": True, "data": data})
@@ -765,6 +780,17 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     "steps": steps,
                 }
                 goalmap.place_goal(data, goal, body)
+                if body.get("plan_year"):
+                    if not body.get("deadline"):
+                        goal["deadline"] = f"{int(body['plan_year'])}-12-31" if str(body["plan_year"]).isdigit() else goal["deadline"]
+                    try:
+                        yearplan.attach(data, body["plan_year"], body.get("plan_parent"), goal)
+                    except LookupError as err:
+                        self._send_json(404, {"error": str(err)})
+                        return
+                    except ValueError as err:
+                        self._send_json(400, {"error": str(err)})
+                        return
                 data.setdefault("goals", []).append(goal)
                 save_data(data)
                 self._send_json(200, {"ok": True, "data": data})

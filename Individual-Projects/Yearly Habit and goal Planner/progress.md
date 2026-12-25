@@ -169,3 +169,8 @@
 ## 2026-12-24: monthly money, step 3 (SOP 19)
 - Goals tab → Money: projected and real income, expenditure, saving per month, with differences and year totals. `tools/finance.py`, `POST /api/finance`, `web/finance.js`.
 - Checked in headless Chrome with sample figures; not on a real device.
+
+## 2026-12-25: yearly plan mindmap (SOP 20)
+- Year tab shows one year at a time (chips), with a mindmap per year: glowing centre, pill branches, ＋ to add a branch or a goal, goals show steps done. `tools/yearplan.py`, `POST /api/yearplan`, `plan_year`/`plan_parent` on `/api/goal/add`, `web/year_plan.js`, `web/year_plan.css`. Stored in `yearplans`, separate from `vitals.years`.
+- Checked in headless Chrome with sample data at 1400 and 700 px wide (add, fold, goal leaf, year chips); not on a real device.
+

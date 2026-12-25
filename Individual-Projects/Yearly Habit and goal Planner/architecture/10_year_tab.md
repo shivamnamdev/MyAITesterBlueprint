@@ -4,6 +4,7 @@
 The tab was called after one year ("2026") and showed only `max(month years) <= today's calendar year`. Once the calendar turned to 2027 the 2026 detail would vanish from the tab, and the word of the year and the life wheel were single global values, so editing them for 2027 would overwrite 2026.
 
 ## Behaviour
+- **Update (SOP 20):** the tab now shows one year at a time, picked with year chips (newest first, plus `＋ Year`), with that year's plan mindmap on top. The per-year word, wheel and heat map below are unchanged. The "one section per year" stack described here was replaced by this.
 - The tab is labelled **Year**.
 - It shows one section per year that has months (or the current calendar year when there are none), **newest year first**.
 - Each section holds: that year's word and tagline, the life-wheel bars and radar, a summary line (months tracked, active days, habit completion), and the year-in-days heat map.
