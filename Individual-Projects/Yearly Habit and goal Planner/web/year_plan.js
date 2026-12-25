@@ -1,8 +1,9 @@
 /* Yearly plan mindmap in the Year tab. SOP: architecture/20_year_plan.md */
 (() => {
-  const ROW = 52, NODE_H = 38, GAP_X = 60, ROOT_R = 68, PAD = 26, MAX_W = 250, MIN_ZOOM = 0.6;
+  const ROW = 52, NODE_H = 38, GAP_X = 60, MIN_R = 68, MAX_R = 118, PAD = 26, MAX_W = 250, MIN_ZOOM = 0.6;
   const FONT = '"Anton", "Oswald", "Bebas Neue", "Arial Narrow", Impact, sans-serif';   // self-hosted, web/fonts (OFL)
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
+  let ROOT_R = MIN_R, ROOT_FONT = 26;   // set per draw from the title, so a long name stays on one line
   const year = () => selectedYear();
   const plan = () => (state.data.yearplans || {})[String(year())] || { title: "", nodes: [] };
   /* default title: "<First name>'s 2027 Focus" when signed in (cloud), else "2027 Focus".
@@ -21,10 +22,17 @@
   const isFolded = (id) => !!folds()[foldKey(id)];
 
   const ctx = document.createElement("canvas").getContext("2d");
-  const textWidth = (text) => {
-    ctx.font = `400 15px ${FONT}`;
+  const textWidth = (text, size = 15) => {
+    ctx.font = `400 ${size}px ${FONT}`;
     return ctx.measureText(text).width;
   };
+  /* The circle grows until the longest word (e.g. "SHIVAM'S") fits on one line; past MAX_R the lettering shrinks instead. */
+  function fitRoot(title) {
+    const longest = Math.max(...title.toUpperCase().split(/\s+/).map((w) => textWidth(w, 26) + w.length * 1.2));
+    const need = (longest + 40) / 2 * 1.15;   // lines near the rim have less room than the middle line
+    ROOT_R = Math.min(MAX_R, Math.max(MIN_R, Math.ceil(need)));
+    ROOT_FONT = need > MAX_R ? Math.max(14, Math.floor(26 * (MAX_R / need))) : 26;
+  }
   const progress = (g) => {
     const done = g.steps.filter((s) => s.done).length;
     return { done, total: g.steps.length, achieved: g.status === "✓ Achieved", pct: g.status === "✓ Achieved" ? 100 : g.steps.length ? Math.round((done / g.steps.length) * 100) : 0 };
@@ -98,7 +106,9 @@
   function draw() {
     const box = $("#yearPlan");
     if (!box) return;
-    const y = year(), p = plan(), L = layout();
+    const y = year(), p = plan();
+    fitRoot(planTitle(p));
+    const L = layout();
     const W = PAD * 2 + L.left + L.right, H = PAD * 2 + L.height;
     const cx = PAD + L.left, cy = PAD + L.height / 2;
     const empty = !p.nodes.length, hasLife = ((state.data.goalmap || {}).nodes || []).some((n) => n.parent === null);
@@ -108,7 +118,7 @@
       <div class="bento-head"><span class="bento-label">✦ ${y} FOCUS</span><span class="bento-sub">${esc(sub)}</span></div>
       <div class="yp-stage"><div class="yp-scroll"><div class="yp-canvas" style="width:${W}px;height:${H}px">
         <svg width="${W}" height="${H}" aria-hidden="true"><g transform="translate(${cx} ${cy})">${L.links.map((k) => `<path d="${k.d}"/>`).join("")}</g></svg>
-        <button type="button" class="yp-root" data-yp-edit="root" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px"><span>${esc(planTitle(p))}</span></button>
+        <button type="button" class="yp-root" data-yp-edit="root" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px;width:${ROOT_R * 2}px;height:${ROOT_R * 2}px;font-size:${ROOT_FONT}px"><span>${esc(planTitle(p))}</span></button>
         <button type="button" class="yp-root-plus" data-yp-add="root" aria-label="Add an area" style="left:${cx - 14}px;top:${cy + ROOT_R - 12}px">＋</button>
         ${L.items.map((o) => pill(o, cx, cy)).join("")}
       </div></div>
