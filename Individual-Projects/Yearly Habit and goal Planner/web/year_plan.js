@@ -1,10 +1,15 @@
 /* Yearly plan mindmap in the Year tab. SOP: architecture/20_year_plan.md */
 (() => {
-  const ROW = 46, NODE_H = 34, GAP_X = 58, ROOT_R = 64, PAD = 26, MAX_W = 240, MIN_ZOOM = 0.6;
-  const HUES = [18, 200, 150, 285, 45, 335, 100, 230];
+  const ROW = 52, NODE_H = 38, GAP_X = 60, ROOT_R = 68, PAD = 26, MAX_W = 250, MIN_ZOOM = 0.6;
+  const FONT = '"Anton", "Oswald", "Bebas Neue", "Arial Narrow", Impact, sans-serif';   // self-hosted, web/fonts (OFL)
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
   const year = () => selectedYear();
-  const plan = () => (state.data.yearplans || {})[String(year())] || { title: `${year()} Plan`, nodes: [] };
+  const plan = () => (state.data.yearplans || {})[String(year())] || { title: "", nodes: [] };
+  /* default title: "<First name>'s 2027 Focus" when signed in (cloud), else "2027 Focus".
+     Plans saved with an older default ("2027 Plan", "2027 Action Plan") show the new one. */
+  const owner = () => ((window.Auth && Auth.name) || "").trim().split(/\s+/)[0];
+  const defaultTitle = () => (owner() ? `${owner()}'s ${year()} Focus` : `${year()} Focus`);
+  const planTitle = (p) => (!p.title || [`${year()} Plan`, `${year()} Action Plan`].includes(p.title) ? defaultTitle() : p.title);
   const nodeById = (id) => plan().nodes.find((n) => n.id === id);
   const kids = (id) => plan().nodes.filter((n) => n.parent === id);
   const goalOf = (n) => (n.goal_id ? (state.data.goals || []).find((g) => g.id === n.goal_id) : null);
@@ -17,7 +22,7 @@
 
   const ctx = document.createElement("canvas").getContext("2d");
   const textWidth = (text) => {
-    ctx.font = `700 13px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `400 15px ${FONT}`;
     return ctx.measureText(text).width;
   };
   const progress = (g) => {
@@ -25,21 +30,21 @@
     return { done, total: g.steps.length, achieved: g.status === "✓ Achieved", pct: g.status === "✓ Achieved" ? 100 : g.steps.length ? Math.round((done / g.steps.length) * 100) : 0 };
   };
   const label = (n) => { const g = goalOf(n); return g ? g.title : n.title; };
-  const widthOf = (n) => {
-    const g = goalOf(n);
-    const extra = g ? 104 : 84;   // padding, gaps, edit button and plus (or the progress badge)
-    return Math.min(MAX_W, Math.ceil(textWidth(label(n)) * 1.1) + extra);
+  const widthOf = (n, depth) => {
+    const g = goalOf(n), text = depth === 1 ? label(n).toUpperCase() : label(n);   // areas are shown in capitals
+    const extra = g ? 110 : 90;   // padding, gaps, edit button and plus (or the progress badge)
+    return Math.min(MAX_W, Math.ceil(textWidth(text) * 1.04 + text.length * (depth === 1 ? 1 : 0.5)) + extra);
   };
 
   /* ---------- layout: a balanced tree, left and right of the centre ---------- */
-  function build(n, depth, hue) {
+  function build(n, depth) {
     const children = isFolded(n.id) ? [] : kids(n.id);
-    return { n, depth, hue, w: widthOf(n), hasKids: kids(n.id).length > 0, kids: children.map((c) => build(c, depth + 1, hue)) };
+    return { n, depth, w: widthOf(n, depth), hasKids: kids(n.id).length > 0, kids: children.map((c) => build(c, depth + 1)) };
   }
   const leaves = (o) => (o.kids.length ? o.kids.reduce((s, k) => s + leaves(k), 0) : 1);
 
   function layout() {
-    const areas = kids(null).map((a, i) => build(a, 1, HUES[i % HUES.length]));
+    const areas = kids(null).map((a) => build(a, 1));
     const total = areas.reduce((s, a) => s + leaves(a), 0);
     const right = [], left = [];
     let acc = 0;
@@ -66,7 +71,7 @@
       const link = (from, o) => {
         const x1 = from ? (dir > 0 ? from.x + from.w : from.x) : dir * ROOT_R, y1 = from ? from.y : 0;
         const x2 = dir > 0 ? o.x : o.x + o.w, mid = (x1 + x2) / 2;
-        links.push({ d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${o.y} ${x2} ${o.y}`, hue: o.hue });
+        links.push({ d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${o.y} ${x2} ${o.y}` });
         o.kids.forEach((k) => link(o, k));
       };
       list.forEach((o) => link(null, o));
@@ -78,8 +83,8 @@
 
   /* ---------- drawing ---------- */
   const pill = (o, cx, cy) => {
-    const n = o.n, g = goalOf(n), hue = o.hue, p = g ? progress(g) : null;
-    const style = `left:${Math.round(cx + o.x)}px;top:${Math.round(cy + o.y - NODE_H / 2)}px;width:${o.w}px;--h:${hue};${p ? `--pct:${p.pct}%;` : ""}`;
+    const n = o.n, g = goalOf(n), p = g ? progress(g) : null;
+    const style = `left:${Math.round(cx + o.x)}px;top:${Math.round(cy + o.y - NODE_H / 2)}px;width:${o.w}px;${p ? `--pct:${p.pct}%;` : ""}`;
     const folded = o.hasKids && !o.kids.length;
     const badge = p ? `<span class="yp-badge${p.achieved ? " ok" : ""}">${p.achieved ? "✓" : p.total ? `${p.done}/${p.total}` : "·"}</span>` : "";
     return `<div class="yp-node d${Math.min(o.depth, 3)}${g ? " yp-goal" : ""}${folded ? " yp-folded" : ""}" style="${style}">
@@ -98,12 +103,12 @@
     const cx = PAD + L.left, cy = PAD + L.height / 2;
     const empty = !p.nodes.length, hasLife = ((state.data.goalmap || {}).nodes || []).some((n) => n.parent === null);
     const goalsDone = p.nodes.filter((n) => goalOf(n)).map((n) => progress(goalOf(n)));
-    const sub = goalsDone.length ? `${goalsDone.filter((g) => g.achieved).length}/${goalsDone.length} goals achieved` : "Plan your year, one branch at a time";
+    const sub = goalsDone.length ? `${goalsDone.filter((g) => g.achieved).length}/${goalsDone.length} goals achieved` : "What will you do in ${y}? Add the next step";
     box.innerHTML = `
-      <div class="bento-head"><span class="bento-label">✦ ${y} PLAN</span><span class="bento-sub">${esc(sub)}</span></div>
+      <div class="bento-head"><span class="bento-label">✦ ${y} FOCUS</span><span class="bento-sub">${esc(sub)}</span></div>
       <div class="yp-stage"><div class="yp-scroll"><div class="yp-canvas" style="width:${W}px;height:${H}px">
-        <svg width="${W}" height="${H}" aria-hidden="true"><g transform="translate(${cx} ${cy})">${L.links.map((k) => `<path d="${k.d}" style="--h:${k.hue}"/>`).join("")}</g></svg>
-        <button type="button" class="yp-root" data-yp-edit="root" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px"><span>${esc(p.title)}</span></button>
+        <svg width="${W}" height="${H}" aria-hidden="true"><g transform="translate(${cx} ${cy})">${L.links.map((k) => `<path d="${k.d}"/>`).join("")}</g></svg>
+        <button type="button" class="yp-root" data-yp-edit="root" style="left:${cx - ROOT_R}px;top:${cy - ROOT_R}px"><span>${esc(planTitle(p))}</span></button>
         <button type="button" class="yp-root-plus" data-yp-add="root" aria-label="Add an area" style="left:${cx - 14}px;top:${cy + ROOT_R - 12}px">＋</button>
         ${L.items.map((o) => pill(o, cx, cy)).join("")}
       </div></div>
@@ -140,7 +145,7 @@
     const parent = parentId === "root" ? null : nodeById(parentId);
     const taken = new Set(plan().nodes.map((n) => n.goal_id).filter(Boolean));
     const free = (state.data.goals || []).filter((g) => !taken.has(g.id));
-    openModal(parent ? `Add under ${label(parent)}` : `Add to ${plan().title}`, `
+    openModal(parent ? `Add under ${label(parent)}` : `Add to ${planTitle(plan())}`, `
       <form id="ypAdd" class="gm-form"><label for="ypAddInput">Name</label>
         <input class="input" id="ypAddInput" maxlength="60" required autocomplete="off"/>
         <div class="gm-inline"><button class="btn-sort" type="submit" value="branch">Add branch</button><button class="btn-sort" type="submit" value="goal">Add as a new goal</button></div></form>
@@ -162,8 +167,8 @@
 
   function openEdit(id) {
     if (id === "root") {
-      openModal(plan().title, `<form id="ypName" class="gm-form"><label for="ypNameInput">Rename the centre</label>
-        <div class="gm-inline"><input class="input" id="ypNameInput" maxlength="60" required value="${esc(plan().title)}"/><button class="btn-sort" type="submit">Save</button></div></form>`);
+      openModal(planTitle(plan()), `<form id="ypName" class="gm-form"><label for="ypNameInput">Rename the centre</label>
+        <div class="gm-inline"><input class="input" id="ypNameInput" maxlength="60" required value="${esc(planTitle(plan()))}"/><button class="btn-sort" type="submit">Save</button></div></form>`);
       onSubmit("#ypName", async () => { if (await op({ op: "rename", id: "root", title: $("#ypNameInput").value })) closeModal(); });
       return;
     }
@@ -214,6 +219,8 @@
     else if (d.ypAdd) openAdd(d.ypAdd);
     else if ("ypCopy" in d) op({ op: "copy_life" });
   });
+
+  if (document.fonts && document.fonts.load) document.fonts.load(`15px ${FONT}`).then(() => { if (state.data && state.activeView === "year") draw(); });
 
   const base = window.renderYear;
   window.renderYear = () => { base(); draw(); };

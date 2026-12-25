@@ -71,7 +71,7 @@
   ],
   "finances": { "2026-12": { "income": { "projected": 0, "real": 0 }, "expenditure": {}, "saving": {} } },
   "goalmap": { "title": "Life Plan", "nodes": [ { "id": "gm-1", "parent": null, "title": "Health" } ] },
-  "yearplans": { "2027": { "title": "2027 Plan", "nodes": [ { "id": "yp-1", "parent": null, "title": "Health" }, { "id": "yp-2", "parent": "yp-1", "title": "Run a half marathon", "goal_id": "g-1" } ] } },
+  "yearplans": { "2027": { "title": "2027 Focus", "nodes": [ { "id": "yp-1", "parent": null, "title": "Health" }, { "id": "yp-2", "parent": "yp-1", "title": "Run a half marathon", "goal_id": "g-1" } ] } },
   "goals": [
     {
       "id": "g-1",
@@ -155,3 +155,5 @@
 - `2026-12-18`: Added removal of every addable item (SOP 06). Deleting an Excel-origin habit, daily task or goal records a tombstone in `deleted` so Merge from Excel does not re-add it.
 - `2026-12-22`: Added `vitals.prefs` (dashboard choice and one custom dashboard, SOP 14/14b). Additive, no migration.
 - `2026-12-25`: Added `yearplans` (a mindmap per year, SOP 20). Top level, so it never touches the SOP 10 `vitals.years` legacy fields. A node with `goal_id` is a leaf that shows that goal's steps. Additive, no migration.
+- `2026-12-25`: Year plan default title is now "<year> Action Plan" (old "<year> Plan" is shown as the new default). Display only, no migration.
+- `2026-12-25`: Year plan default title is "<year> Focus" (shown as "<First name>'s <year> Focus" when signed in). Older defaults are shown as the new one. Display only, no migration.

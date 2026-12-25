@@ -22,7 +22,7 @@ def _year(body: dict[str, Any]) -> int:
 
 def _plan(data: dict[str, Any], year: int) -> dict[str, Any]:
     """The year's plan; a fresh one is only stored once an operation succeeds."""
-    return (data.get("yearplans") or {}).get(str(year)) or {"title": f"{year} Plan", "nodes": []}
+    return (data.get("yearplans") or {}).get(str(year)) or {"title": f"{year} Focus", "nodes": []}
 
 
 def _store(data: dict[str, Any], year: int, plan: dict[str, Any]) -> None:

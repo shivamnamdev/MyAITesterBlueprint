@@ -32,6 +32,10 @@ class YearPlanTests(unittest.TestCase):
         self.assertEqual(self.nodes(), [])
         self.assertEqual(len(self.nodes("2028")), 1)
 
+    def test_new_plan_is_titled_focus(self):
+        self.run_op(op="add", title="Health")
+        self.assertEqual(self.data["yearplans"]["2027"]["title"], "2027 Focus")
+
     def test_copy_life_copies_top_level_areas_once(self):
         with self.assertRaises(ValueError):
             self.run_op(op="copy_life")
