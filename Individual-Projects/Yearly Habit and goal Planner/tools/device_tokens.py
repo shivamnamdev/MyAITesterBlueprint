@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import json
 import secrets
+import time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -20,6 +21,10 @@ PREFIX = "nap_"
 MAX_TOKENS = 5
 LOOKUP_KEY = "habit-planner:devtok:"
 REGISTRY_KEY = "habit-planner:devtoks:"
+RATE_KEY = "habit-planner:devrate:"
+RATE_LIMIT = 60  # accepted pushes per key per UTC hour (SOP 13 phase 1)
+RATE_WINDOW = 3600
+LAST_USED_EVERY_S = 60
 
 
 def hash_token(token: str) -> str:
@@ -68,9 +73,11 @@ class UpstashBackend:
 
 
 class DeviceTokens:
-    def __init__(self, backend: FileBackend | UpstashBackend, now: Callable[[], str] | None = None):
+    def __init__(self, backend: FileBackend | UpstashBackend, now: Callable[[], str] | None = None,
+                 clock: Callable[[], float] | None = None):
         self.b = backend
         self.now = now or (lambda: dt.datetime.now(dt.timezone.utc).isoformat())
+        self.clock = clock or time.time
 
     def _registry(self, uid: str) -> list[dict[str, Any]]:
         try:
@@ -81,7 +88,7 @@ class DeviceTokens:
 
     @staticmethod
     def _public(row: dict[str, Any]) -> dict[str, Any]:
-        return {"id": row["id"], "label": row["label"], "created": row["created"]}
+        return {"id": row["id"], "label": row["label"], "created": row["created"], "last_used": row.get("last_used")}
 
     def list(self, uid: str) -> list[dict[str, Any]]:
         return [self._public(r) for r in self._registry(uid)]
@@ -110,3 +117,29 @@ class DeviceTokens:
         if not isinstance(token, str) or not token.startswith(PREFIX) or len(token) > 100:
             return None
         return self.b.get(LOOKUP_KEY + hash_token(token)) or None
+
+    def touch(self, uid: str, token: str) -> tuple[bool, int]:
+        """Count one push for this key. Returns (allowed, retry_after_seconds); stamps last_used when allowed."""
+        digest = hash_token(token)
+        ts = self.clock()
+        window = int(ts // RATE_WINDOW)
+        try:
+            rec = json.loads(self.b.get(RATE_KEY + digest) or "{}")
+        except ValueError:
+            rec = {}
+        count = rec.get("n", 0) if rec.get("w") == window and isinstance(rec.get("n"), int) else 0
+        if count >= RATE_LIMIT:
+            return False, int((window + 1) * RATE_WINDOW - ts) + 1
+        self.b.set(RATE_KEY + digest, json.dumps({"w": window, "n": count + 1}))
+        rows = self._registry(uid)
+        row = next((r for r in rows if r.get("hash") == digest), None)
+        if row is not None:
+            prev = row.get("last_used")
+            try:
+                age = (dt.datetime.fromisoformat(self.now()) - dt.datetime.fromisoformat(prev)).total_seconds() if prev else None
+            except ValueError:
+                age = None
+            if age is None or age >= LAST_USED_EVERY_S:
+                row["last_used"] = self.now()
+                self.b.set(REGISTRY_KEY + uid, json.dumps(rows))
+        return True, 0

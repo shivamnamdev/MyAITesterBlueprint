@@ -118,6 +118,7 @@
 - Browser check (scratch copy, server slowed to 1.5 s per save): a click changed the cell within 30 ms; three rapid clicks sent three ordered saves and the screen matched the server afterwards; a forced server error rolled the cell back with a message.
 - Not optimistic yet: vitals (water, mood, Top 3), adds, deletes, commands.
 - 2026-12-22: Today dashboards (SOP 14): **Classic** (the original grid, default) and **Focus** (the restyle), chosen from the 🎨 menu per browser; `nap_dash` in localStorage, page reloads on switch. Cause of the change: the Focus page structure had slipped into `index.html` in the BYOD commit ahead of its script; Classic now flattens it back.
+- 2026-12-22: BYOD phase 1 (SOP 13): 60 pushes/hour per key (429 + Retry-After), `last_used` per key, stale-sync warning (>36 h) on the Device card in both dashboards, device numbers in the Year day popup (+ Steps / Resting HR comparison rows), Android recipe. +6 Python and +2 node tests. Still to do: native HealthKit / Health Connect app, widgets, Fitbit/Garmin/Oura OAuth.
 - 2026-12-22: Depth styling + tilt (SOP 04), dashboard choice saved to account and bring-your-own dashboard in a sandboxed iframe (SOP 14/14b).
 - 2026-12-22: My tiles dashboard: user-built number/line/bar/ring/list tiles from habits, tasks and vitals (SOP 14c).
 - 2026-12-23: Floating glass look for the whole portal (SOP 14d), palettes only change colour. Focus is now the default Today layout; other layouts stay. First built as a separate Spatial dashboard; user wanted it app-wide.
@@ -182,3 +183,4 @@
 - Centre circle grows with the title so "<Name>'s" never splits across lines.
 
 - Year plan: Bubbles view (circles around the centre, tap to open, Back) added next to the Tree view; switch remembered per device.
+- 2026-12-25: Tabs reordered and renamed: Today, Week, Month, Annual (was Year), Life (was Goals). Labels only; view ids and `#` links unchanged (SOP 14d).

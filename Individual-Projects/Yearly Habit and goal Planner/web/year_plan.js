@@ -28,7 +28,7 @@
     ctx.font = `400 ${size}px ${FONT}`;
     return ctx.measureText(text).width;
   };
-  /* The circle grows until the longest word (e.g. "PRIYA'S") fits on one line; past MAX_R the lettering shrinks instead. */
+  /* The circle grows until the longest word (e.g. "ALEXANDRIA'S") fits on one line; past MAX_R the lettering shrinks instead. */
   function fitRoot(title, maxR = MAX_R) {
     const longest = Math.max(...title.toUpperCase().split(/\s+/).map((w) => textWidth(w, 26) + w.length * 1.2));
     const need = (longest + 40) / 2 * 1.15;   // lines near the rim have less room than the middle line
