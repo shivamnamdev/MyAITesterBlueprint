@@ -184,3 +184,4 @@
 
 - Year plan: Bubbles view (circles around the centre, tap to open, Back) added next to the Tree view; switch remembered per device.
 - 2026-12-25: Tabs reordered and renamed: Today, Week, Month, Annual (was Year), Life (was Goals). Labels only; view ids and `#` links unchanged (SOP 14d).
+- Year plan: a stored "<year> Focus" title (saved by the server on first edit) is treated as the default, so the first name shows again in cloud.
