@@ -48,6 +48,19 @@ def device_token_store() -> "device_tokens.DeviceTokens":
     return device_tokens.DeviceTokens(device_tokens.FileBackend(DATA_FILE.parent / "device_tokens.json"))
 
 
+def local_first_name() -> str:
+    """Local mode has no sign-in: use PLANNER_USER_NAME, else the computer account's full name (SOP 20)."""
+    full = os.environ.get("PLANNER_USER_NAME", "").strip()
+    if not full:
+        try:
+            import getpass
+            import pwd
+            full = pwd.getpwnam(getpass.getuser()).pw_gecos.split(",")[0].strip()
+        except (ImportError, KeyError, OSError):
+            full = ""
+    return full.split()[0][:40] if full else ""
+
+
 def cloud_mode() -> bool:
     """Cloud = many users, Google sign-in and Upstash storage (SOP 08). Local = one user, JSON file."""
     return os.environ.get("PLANNER_MODE", "").lower() == "cloud"
@@ -290,7 +303,8 @@ class PlannerHandler(BaseHTTPRequestHandler):
                     return
                 self._send_json(200, {"cloud": True, "google_client_id": client_id})
             else:
-                self._send_json(200, {"cloud": False})
+                first = local_first_name()
+                self._send_json(200, {"cloud": False, **({"user_name": first} if first else {})})
             return
 
         if parsed.path == "/api/data":
