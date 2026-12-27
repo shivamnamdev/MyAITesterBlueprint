@@ -11,3 +11,6 @@
 
 ## View (`web/appearance.js`)
 - The existing 🎨 menu (`showThemeModal`) becomes "Appearance": a 12-style grid with live preview on tap, "Your own picture" (link, blur, darken, use, remove), then the existing Today dashboard choices.
+
+## Update 2026-12-27
+A link that fails to load is retried once with the origin referrer; four sample pictures are offered. A link is only saved after it loads.

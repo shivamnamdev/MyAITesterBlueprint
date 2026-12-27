@@ -109,6 +109,20 @@ class TaskTests(ApiCase):
         self.assertEqual(month_of(d, "2026-12")["tasks_by_date"]["2026-12-17"], [])
         self.assertEqual(d["deleted"]["tasks"], ["2026-12-17|New"])
 
+    def test_task_moves_to_another_day(self):
+        self.post("/api/task/add", {"month_id": "2026-12", "date": "2026-12-17", "title": "Drag me"})
+        tid = month_of(self.data(), "2026-12")["tasks_by_date"]["2026-12-17"][0]["id"]
+        self.post("/api/task/toggle", {"month_id": "2026-12", "date": "2026-12-17", "task_id": tid})
+        self.post("/api/task/move", {"month_id": "2026-12", "date": "2026-12-17", "task_id": tid, "to_date": "2026-12-20"})
+        d = self.data()
+        tbd = month_of(d, "2026-12")["tasks_by_date"]
+        self.assertEqual(tbd.get("2026-12-17", []), [])
+        moved = tbd["2026-12-20"][-1]
+        self.assertEqual((moved["title"], moved["done"]), ("Drag me", True))
+        self.assertIn("2026-12-17|Drag me", d["deleted"]["tasks"])
+        self.assert_rejected("/api/task/move", {"month_id": "2026-12", "date": "2026-12-20", "task_id": moved["id"], "to_date": "2027-01-02"}, 400)
+        self.assert_rejected("/api/task/move", {"month_id": "2026-12", "date": "2026-12-20", "task_id": "nope", "to_date": "2026-12-21"}, 404)
+
     def test_weekly_and_monthly_lifecycle(self):
         self.post("/api/weekly_task/add", {"month_id": "2026-12", "week_key": "WEEK 2", "title": "W"})
         wid = month_of(self.data(), "2026-12")["weekly_tasks"]["WEEK 2"][0]["id"]

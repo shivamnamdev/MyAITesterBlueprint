@@ -173,6 +173,32 @@ def update_task(data: dict[str, Any], kind: str, body: dict[str, Any]) -> None:
             data["deleted"]["tasks"].remove(f"{body['date']}|{title}")
 
 
+def move_task(data: dict[str, Any], body: dict[str, Any]) -> None:
+    """Move a dated task to another day of the same month (drag and drop on the Month calendar, SOP 07)."""
+    month = next((m for m in data["months"] if m["id"] == body.get("month_id")), None)
+    if month is None:
+        raise LookupError("Month not found")
+    src, dst = str(body.get("date")), str(body.get("to_date"))
+    if not _valid_day(month["id"], dst):
+        raise ValueError("Drop it on a day inside this month")
+    tbd = month.setdefault("tasks_by_date", {})
+    task = next((t for t in tbd.get(src, []) if t["id"] == body.get("task_id")), None)
+    if task is None:
+        raise LookupError("Task not found")
+    if src == dst:
+        return
+    tbd[src].remove(task)
+    if not tbd[src]:
+        del tbd[src]
+    bury(data, "tasks", f"{src}|{task['title']}")
+    gone = data.get("deleted", {}).get("tasks", [])
+    if f"{dst}|{task['title']}" in gone:
+        gone.remove(f"{dst}|{task['title']}")
+    task["id"] = f"{dst}-t{int(dt.datetime.now().timestamp() * 1000)}"
+    tbd.setdefault(dst, []).append(task)
+    month["tasks_by_date"] = dict(sorted(tbd.items()))
+
+
 def repair_misdated_tasks(month: dict[str, Any], gone: dict[str, Any]) -> int:
     """Move tasks filed under a date outside their month onto the same day number of the month (SOP 01).
 
@@ -491,6 +517,19 @@ class PlannerHandler(BaseHTTPRequestHandler):
             if parsed.path in ("/api/task/update", "/api/weekly_task/update", "/api/monthly_task/update"):
                 try:
                     update_task(data, parsed.path.split("/")[2], body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path == "/api/task/move":
+                try:
+                    move_task(data, body)
                 except LookupError as err:
                     self._send_json(404, {"error": str(err)})
                     return

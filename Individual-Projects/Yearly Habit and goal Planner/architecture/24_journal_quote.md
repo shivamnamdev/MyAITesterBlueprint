@@ -11,3 +11,6 @@
 
 ## Code
 - Pure helpers (quote pick, days written, month counts) live in `web/extras_logic.js` and are tested in `tests/extras_logic.test.js`.
+
+## Update 2026-12-27
+The quote is plain text in the side panel under Life (wide screens only), not a tile. The journal and Important days sit right under the quick tiles, above Today's plan.
