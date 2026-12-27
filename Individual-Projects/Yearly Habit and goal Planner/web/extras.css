@@ -1,21 +1,10 @@
-/* Journal, quote, challenges, important days, year heatmap, appearance. SOPs 21 to 24. */
+/* Journal, quote, challenges, important days, appearance. SOPs 21 to 24. */
 .ev-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1.5px #fff; vertical-align: middle; }
 .cal-tile .ev-nm { font: 700 9.5px var(--font); line-height: 1.15; margin-top: 3px; opacity: .92; overflow-wrap: anywhere; }
 .cal-tile-head .ev-dot { margin-left: 4px; }
 
-/* heatmap */
-#yearHeat { margin: 0 0 14px; }
-#yearHeat .hm { display: block; width: 100%; height: auto; margin-top: 12px; }
-#yearHeat .hm rect { fill: color-mix(in srgb, var(--accent) var(--p, 0%), rgba(255, 255, 255, .07)); }
-#yearHeat .hm-l0 { --p: 0%; } #yearHeat .hm-l1 { --p: 28%; } #yearHeat .hm-l2 { --p: 52%; } #yearHeat .hm-l3 { --p: 76%; } #yearHeat .hm-l4 { --p: 100%; }
-#yearHeat .hm-lfut, #yearHeat .hm .fut { --p: 0%; opacity: .45; }
-#yearHeat .hm-dot { fill: #000; stroke: #fff; stroke-width: 1.5; pointer-events: none; }
-.hm-key { display: flex; align-items: center; gap: 5px; justify-content: flex-end; margin-top: 8px; font: 500 10.5px var(--t-mono, monospace); color: var(--text-muted); }
-.hm-key i { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--accent) var(--p, 0%), rgba(255, 255, 255, .1)); }
-.hm-key .hm-l0 { --p: 0%; } .hm-key .hm-l1 { --p: 28%; } .hm-key .hm-l2 { --p: 52%; } .hm-key .hm-l3 { --p: 76%; } .hm-key .hm-l4 { --p: 100%; }
-
 /* Today cards */
-#view-today .t-more > #todayLine { grid-column: 1 / -1; }
+#view-today .t-main > #todayLine, #view-today .t-main > #todayDays { grid-column: auto; }
 #view-today #todayLine .t-label { white-space: normal; }
 #view-today .x-line textarea { min-height: 84px; }
 #view-today .x-line { display: flex; gap: 10px; align-items: flex-start; }
@@ -75,3 +64,40 @@
 #napBgDim { inset: 0; }
 @media (max-width: 760px) { .ap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { #view-today .x-mic.on { animation: none; } }
+
+/* Drag a task to another day (SOP 07) */
+.cal-task[draggable="true"] { cursor: grab; }
+.cal-task.dragging { opacity: .45; }
+.cal-tile.drop-over { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--accent-soft); }
+
+/* Important day on the existing Annual day grid and in the day popup */
+.yd-cell { position: relative; }
+.yd-cell.has-ev::after { content: ""; position: absolute; inset: 0; margin: auto; width: 45%; height: 45%; border-radius: 50%; background: #000; box-shadow: 0 0 0 1.5px #fff; }
+.day-events { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.day-events > div { display: flex; align-items: center; gap: 10px; }
+.day-events small { color: var(--text-muted); margin-left: auto; }
+
+.ap-samples { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; }
+.ap-samples span { opacity: .65; margin-right: 4px; }
+.ap-sample { width: 64px; height: 38px; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .2); background-size: cover; background-position: center; cursor: pointer; padding: 0; }
+.ap-sample:hover, .ap-sample:focus-visible { border-color: var(--accent); }
+.x-sub-note { font-size: 12px; opacity: .65; margin: 6px 0 12px; }
+.x-ch-foot .t-x { opacity: .7; } .x-ch-foot .t-x:hover { opacity: 1; }
+
+/* Quote of the day: plain text in the side panel, under Life */
+#sideQuote { display: none; }
+@media (min-width: 1100px) {
+  body.glass:not(.sp-narrow) #sideQuote { display: block; position: relative; margin: 22px 8px 0; padding-left: 14px; border-left: 2px solid var(--accent); }
+  #sideQuote p { margin: 0; font-size: 14px; line-height: 1.45; font-weight: 600; font-style: italic; opacity: .88; text-wrap: balance; }
+  #sideQuote .sq-acts { display: flex; gap: 4px; margin-top: 6px; opacity: 0; transition: opacity .15s; }
+  #sideQuote:hover .sq-acts, #sideQuote:focus-within .sq-acts { opacity: 1; }
+  #sideQuote .sq-acts button { border: 0; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px; }
+  #sideQuote .sq-acts button:hover { color: var(--text-primary); background: var(--t-fill, rgba(255, 255, 255, .08)); }
+}
+
+/* Hover help tip (SOP 25) */
+#helpTip { position: fixed; z-index: 1000; max-width: 260px; padding: 10px 13px; border-radius: 12px; background: rgba(22, 18, 16, .96); color: #f4ede6; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7); font: 500 12.5px/1.45 var(--font); display: flex; flex-direction: column; gap: 3px; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+#helpTip.on { opacity: 1; transform: none; }
+#helpTip b { font-weight: 800; font-size: 12.5px; color: var(--accent-2, #fff); }
+body[data-theme="light"] #helpTip { background: #fffaf3; color: #2b211a; border-color: rgba(0, 0, 0, .14); }
+@media (prefers-reduced-motion: reduce) { #helpTip { transition: none; } }

@@ -5,7 +5,7 @@
 
   function taskRow(month, dKey, t) {
     return `
-      <div class="cal-task">
+      <div class="cal-task" draggable="true" data-tid="${t.id}" data-date="${dKey}" data-mid="${month.id}">
         <button class="circle-chk ${t.done ? "done" : ""}" type="button" aria-label="Toggle" onclick="toggleTask('${month.id}','${dKey}','${t.id}')">✓</button>
         <span class="row-title ${t.done ? "done" : ""}">${escapeHtml(t.title)}</span>
         <span class="cal-acts"><button class="habit-edit" type="button" aria-label="Edit task" title="Edit" onclick="editTask('task','${month.id}','${t.id}','${dKey}')">✎</button><button class="rm-btn" type="button" aria-label="Remove" title="Remove" onclick="removeTask('${month.id}','${dKey}','${t.id}')">×</button></span>
@@ -46,6 +46,39 @@
           <div class="cal-outside-day"><strong>${escapeHtml(dKey)}</strong>${list.map((t) => taskRow(month, dKey, t)).join("")}</div>`).join("")}
       </details>` : "";
   };
+
+  /* Drag a task onto another day. The server keeps the task's done state. SOP 07 */
+  let dragging = null;
+  const clearOver = () => document.querySelectorAll(".cal-tile.drop-over").forEach((t) => t.classList.remove("drop-over"));
+  document.addEventListener("dragstart", (e) => {
+    const row = e.target.closest && e.target.closest(".cal-task[data-tid]");
+    if (!row) return;
+    dragging = { mid: row.dataset.mid, date: row.dataset.date, tid: row.dataset.tid };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", row.textContent.trim());
+    row.classList.add("dragging");
+  });
+  document.addEventListener("dragend", () => { dragging = null; clearOver(); document.querySelectorAll(".cal-task.dragging").forEach((r) => r.classList.remove("dragging")); });
+  document.addEventListener("dragover", (e) => {
+    const tile = dragging && e.target.closest && e.target.closest(".cal-tile[data-date]");
+    clearOver();
+    if (!tile || tile.dataset.date === dragging.date) return;
+    e.preventDefault();
+    tile.classList.add("drop-over");
+  });
+  document.addEventListener("drop", async (e) => {
+    const tile = dragging && e.target.closest && e.target.closest(".cal-tile[data-date]");
+    if (!tile) return;
+    e.preventDefault();
+    const d = dragging; dragging = null; clearOver();
+    if (tile.dataset.date === d.date) return;
+    try {
+      const res = await api("/api/task/move", "POST", { month_id: d.mid, date: d.date, task_id: d.tid, to_date: tile.dataset.date });
+      state.data = res.data;
+      renderAll();
+      showToast(`Moved to ${tile.dataset.date.slice(5).replace("-", "/")}`);
+    } catch (err) { showToast(err.message || "Could not move that task"); }
+  });
 
   window.openCalAdd = function (monthId, dKey, btn) {
     const tile = btn.closest(".cal-tile");

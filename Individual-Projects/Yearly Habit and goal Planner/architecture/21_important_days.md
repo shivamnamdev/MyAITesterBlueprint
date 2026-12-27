@@ -12,3 +12,6 @@ Top-level `events`: `{id, title, kind: birthday|festival|other, yearly, dates[]}
 - **Month → Daily tasks calendar:** a dot in the day's header and the event name under the day number.
 - **Today:** an "Important days" card listing the next 90 days (name, date, "in N days"), a "＋ Add important day" form (name, kind, one or more dates, repeats every year) and a manage list with delete. The greeting line adds "<name> in N days" for the next one inside 7 days.
 - **Annual:** an "Every day of the year" heatmap, one square per day, shaded by what was done that day (habits ticked plus tasks done, in five steps); important days carry the dot. The year follows the selected year chip.
+
+## Update 2026-12-27
+The Annual view no longer has its own heat map. Important days are a black dot on the existing day grid, and the day popup lists the day's events above the details. Today: the card sits next to the journal.

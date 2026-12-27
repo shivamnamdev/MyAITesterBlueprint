@@ -71,6 +71,20 @@ class ChallengesTests(unittest.TestCase):
         self.run_op(op="delete", id=ch["id"])
         self.assertEqual(self.data["challenges"], [])
 
+    def test_edit_keeps_progress_and_validates(self):
+        ch = self.start()
+        self.run_op(op="done", id=ch["id"])
+        self.run_op(op="edit", id=ch["id"], title="Dry month", days=45, level="easy", icon="🌱")
+        got = self.data["challenges"][0]
+        self.assertEqual((got["title"], got["days"], got["level"], got["icon"], got["done_dates"]), ("Dry month", 45, "easy", "🌱", ["2026-12-27"]))
+        self.run_op(op="edit", id=ch["id"], title="Only name")   # missing fields keep their values
+        self.assertEqual(self.data["challenges"][0]["days"], 45)
+        with self.assertRaises(ValueError):
+            self.run_op(op="edit", id=ch["id"], title="x", days=0)
+        with self.assertRaises(LookupError):
+            self.run_op(op="edit", id="nope", title="x")
+        self.assertEqual(self.data["challenges"][0]["title"], "Only name")
+
     def test_bad_input_changes_nothing(self):
         ch = self.start()
         before = [dict(c) for c in self.data["challenges"]]

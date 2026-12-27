@@ -87,16 +87,13 @@
   /* ---------- quote of the day ---------- */
   let shift = 0;
   function quote() {
-    const el = host("todayQuote");
-    if (!el) return;
+    const nav = document.querySelector(".topbar .nav-tabs");
+    if (!nav || !state.data) return;
+    let el = document.getElementById("sideQuote");
+    if (!el) { el = document.createElement("div"); el.id = "sideQuote"; nav.after(el); }
     const own = (prefs().quote || {}).text;
     const text = own || L.quoteFor(today(), shift);
-    const d = new Date();
-    const html = `${head("spark", "Quote of the day", "")}
-      <div class="t-word-label">${own ? "Your own line" : "Today's line"}</div>
-      <div class="x-quote">${esc(text)}</div>
-      <div class="x-btns"><button type="button" class="t-btn" data-x="quote-next">↻ Another</button><button type="button" class="t-btn ghost" data-x="quote-own">✎ ${own ? "Change mine" : "Use my own"}</button></div>`;
-    set(el, html);
+    set(el, `<p>${esc(text)}</p><div class="sq-acts"><button type="button" data-x="quote-next" title="Show another line" aria-label="Another quote">↻</button><button type="button" data-x="quote-own" title="${own ? "Change my line" : "Use my own line"}" aria-label="Use my own quote">✎</button></div>`);
   }
   function ownQuoteModal() {
     const own = (prefs().quote || {}).text || "";
@@ -137,6 +134,7 @@
       <div class="x-ch-foot"><span>${s.finished ? "Finished. Well done." : `${s.left} to go${s.streak > 1 ? ` · ${s.streak} day streak` : ""}`}</span>
         ${s.finished ? `<button type="button" class="t-btn ghost" data-x="ch-del" data-id="${esc(c.id)}">Remove</button>`
           : `<button type="button" class="t-btn ${s.doneToday ? "" : "hot"}" data-x="ch-done" data-id="${esc(c.id)}">${s.doneToday ? "✓ Done today" : "Done today"}</button>`}
+        <button type="button" class="t-x" data-x="ch-edit" data-id="${esc(c.id)}" aria-label="Edit challenge" title="Edit">✎</button>
         ${compact ? "" : `<button type="button" class="t-x" data-x="ch-del" data-id="${esc(c.id)}" aria-label="Remove challenge">×</button>`}</div></div>`;
   }
   function challenges() {
@@ -169,13 +167,32 @@
     };
   }
 
+  function challengeEditModal(id) {
+    const c = active().find((x) => x.id === id);
+    if (!c) return;
+    const fromPopup = $("#modalBackdrop").classList.contains("open");
+    openModal("Edit challenge", `<form id="xChEdit" class="gm-form">
+      <label for="xEName">Name</label><input class="input" id="xEName" maxlength="60" required value="${esc(c.title)}"/>
+      <div class="gm-inline"><div><label for="xEIcon">Icon</label><input class="input" id="xEIcon" maxlength="4" value="${esc(c.icon)}" style="width:72px;text-align:center"/></div>
+        <div><label for="xEDays">Days</label><input class="input" id="xEDays" type="number" min="1" max="365" required value="${c.days}" style="width:90px"/></div>
+        <div><label for="xELevel">Level</label><select class="input" id="xELevel">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}" ${k === c.level ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+      <div class="x-sub-note">Your ticked days stay as they are.</div>
+      <div class="gm-inline"><button class="btn-sort" type="submit">Save</button><button class="pill-act" type="button" id="xEBack">Cancel</button></div></form>`);
+    const back = () => (fromPopup ? challengePopup() : closeModal());
+    $("#xEBack").onclick = back;
+    $("#xChEdit").onsubmit = async (e) => {
+      e.preventDefault();
+      if (await post("/api/challenge", { op: "edit", id, title: $("#xEName").value, icon: $("#xEIcon").value, days: Number($("#xEDays").value), level: $("#xELevel").value })) back();
+    };
+  }
+
   /* ---------- important days ---------- */
   function days() {
     const el = host("todayDays");
     if (!el) return;
     const events = data().events || [];
     const up = L.upcoming(events, today(), 90, 2);
-    const list = up.slice(0, 5).map((u) => `<div class="x-day">${dot}<span class="x-day-n"><b>${esc(u.event.title)}</b><small>${fmtDate(u.date)}</small></span><em>${when(u.inDays)}</em></div>`).join("");
+    const list = up.slice(0, 4).map((u) => `<div class="x-day">${dot}<span class="x-day-n"><b>${esc(u.event.title)}</b><small>${fmtDate(u.date)}</small></span><em>${when(u.inDays)}</em></div>`).join("");
     set(el, `${head("cal", "Important days", up.length ? "90 days" : "")}
       <div class="x-days">${list || `<div class="t-empty">Add birthdays and festivals so they stand out on your calendar.</div>`}</div>
       <div class="x-btns"><button type="button" class="t-btn hot" data-x="ev-add">＋ Add important day</button>${events.length ? `<button type="button" class="t-btn ghost" data-x="ev-manage">Manage</button>` : ""}</div>`);
@@ -208,22 +225,37 @@
   function host(id) {
     let el = document.getElementById(id);
     if (el) return el;
-    const anchor = document.getElementById("todayLine");
-    if (!anchor || !anchor.parentElement) return null;
+    const parent = document.querySelector("#view-today .t-more") || document.querySelector("#view-today .t-grid");
+    if (!parent) return null;
     el = document.createElement("div");
     el.className = "t-card";
     el.id = id;
-    anchor.parentElement.appendChild(el);
+    parent.appendChild(el);
     return el;
+  }
+  /* Journal and important days sit right under the tiles, then the plan (Focus); under the greeting in Classic. */
+  function arrange() {
+    const line = document.getElementById("todayLine"), ev = host("todayDays");
+    if (!line || !ev) return;
+    const tiles = document.getElementById("todayTiles"), hero = document.getElementById("todayHero");
+    const anchor = tiles || hero;
+    if (!anchor || line.previousElementSibling === anchor && ev.previousElementSibling === line) return;
+    anchor.after(line);
+    line.after(ev);
+    const plan = document.getElementById("todayPlanCard");
+    if (plan && tiles) ev.after(plan);
   }
   const set = (el, html) => { if (el.dataset.xh !== html) { el.innerHTML = html; el.dataset.xh = html; } };
 
   let busy = false;
+  function sidebar() { if (!busy) { busy = true; try { quote(); } finally { busy = false; } } }
+  const renderAll0 = window.renderAll;
+  window.renderAll = function () { const r = renderAll0.apply(this, arguments); sidebar(); return r; };
   function paint() {
     if (busy || !state.data || state.activeView !== "today" || !document.getElementById("todayLine")) return;
     if (window.NAP_DASH !== "focus" && window.NAP_DASH !== "classic") return;   // My tiles and custom dashboards have their own cards
     busy = true;
-    try { journal(); quote(); challenges(); days(); } finally { busy = false; }
+    try { arrange(); journal(); challenges(); days(); } finally { busy = false; }
   }
   const view = document.getElementById("view-today");
   let queued = false;
@@ -236,12 +268,13 @@
     if (!b) return;
     const k = b.dataset.x, id = b.dataset.id;
     if (k === "mic") toggleMic(b);
-    else if (k === "quote-next") { shift++; paint(); }
+    else if (k === "quote-next") { shift++; sidebar(); }
     else if (k === "quote-own") ownQuoteModal();
     else if (k === "ch-browse") challengePopup();
     else if (k === "ch-cat") { chCat = b.dataset.cat; challengePopup(); }
     else if (k === "ch-start") { const p = PRESETS[Number(b.dataset.i)]; if (await post("/api/challenge", { op: "start", title: p.title, days: p.days, level: p.level, icon: p.icon })) challengePopup(); }
     else if (k === "ch-done") { await post("/api/challenge", { op: "done", id }); if ($("#modalBackdrop").classList.contains("open")) challengePopup(); }
+    else if (k === "ch-edit") challengeEditModal(id);
     else if (k === "ch-del") { await post("/api/challenge", { op: "delete", id }); if ($("#modalBackdrop").classList.contains("open")) challengePopup(); }
     else if (k === "ev-add") eventAddModal();
     else if (k === "ev-manage") eventManageModal();

@@ -145,6 +145,9 @@
 - **Journal and quote (SOP 24).** The journal is the existing `vitals.days[d].one_line` (no new field). `vitals.prefs.quote` is optional: `{"text": "…"}` (1 to 200 characters), the user's own quote of the day; absent means the built-in daily quote.
 - **Appearance (SOP 23).** `vitals.prefs.background` is optional: `{"url": "https://…", "blur": 0-40, "dim": 0-80}`. `url` must be http or https, at most 600 characters, with no spaces, quotes, brackets or backslashes. The colour style (theme) stays in this browser only (`localStorage.nap_theme`).
 
+- `challenges` ops also include `edit` {id, title?, days?, level?, icon?, started?}: keeps `done_dates`.
+- `POST /api/task/move` {month_id, date, task_id, to_date}: moves a dated task to another day of the same month.
+
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.
 - `2026-12-16`: Finalized JSON Data Schema and Behavioral Rules after Phase 1 Discovery.
@@ -163,3 +166,4 @@
 - `2026-12-25`: Year plan default title is now "<year> Action Plan" (old "<year> Plan" is shown as the new default). Display only, no migration.
 - `2026-12-25`: Year plan default title is "<year> Focus" (shown as "<First name>'s <year> Focus" when signed in). Older defaults are shown as the new one. Display only, no migration.
 - `2026-12-27`: Added top-level `events` and `challenges`, and `vitals.prefs.quote` / `vitals.prefs.background` (SOPs 21 to 24). All additive, no migration.
+- 2026-12-27: Journal and Important days sit under the tiles, quote moved to the side panel, challenges editable, Month drag and drop, events merged into the Annual day grid, hover help tips (SOP 25).

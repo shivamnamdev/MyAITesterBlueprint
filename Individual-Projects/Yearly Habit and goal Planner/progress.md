@@ -190,3 +190,6 @@
 - Schema first (gemini.md), SOPs 21–24, then `tools/events.py`, `tools/challenges.py`, prefs `quote` / `background`, routes `/api/event`, `/api/challenge`.
 - Front end: `extras_logic.js`, `today_extras.js` (journal + mic, quote, challenges popup, important days), `days_marks.js` (Month dots, Annual heat map), `appearance.js` (12 styles + own blurred picture), `extras.css`.
 - Verified in headless Chrome on a scratch copy at 1400 and 390 px; full unit suite OK. Weather and the rest of the reel ideas are later rounds.
+
+## 2026-12-27 (2) — Layout, edit, drag and drop, help tips
+- Journal + Important days on top, quote in the side panel, challenge edit op, task move endpoint and Month drag and drop, events on the existing Annual grid and day popup, picture link retry and samples, hover help (SOP 25). Verified in headless Chrome.

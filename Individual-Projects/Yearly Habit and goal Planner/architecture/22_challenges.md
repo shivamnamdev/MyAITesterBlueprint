@@ -14,3 +14,6 @@ Top-level `challenges`: `{id, title, icon, days, level: easy|steady|bold, starte
 ## View (`web/today_extras.js`)
 - A "Challenges" card on Today lists active challenges with a bar ("12 of 30 days", "18 to go", streak) and a "Done today" button.
 - "Browse" opens the Challenges pop-up: category chips, your active challenges, and a catalogue of presets (alcohol-free weekdays, 7-day morning routine, 21-day daily walk, 30-day no-spend streak, phone-free evenings, read 15 pages daily) tagged Easy, Steady or Bold, plus "Make your own".
+
+## Update 2026-12-27
+Op `edit` {id, title, days, level, icon}: changes the challenge, keeps ticked days. Edit pencil on each row.

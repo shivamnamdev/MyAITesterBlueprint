@@ -34,6 +34,11 @@ class JsLogicTests(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_help_map(self):
+        r = subprocess.run(["node", "--test", "tests/help_map.test.js"], cwd=PROJECT,
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
