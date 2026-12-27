@@ -140,6 +140,11 @@
 - **Dashboard choice (SOP 14).** `vitals.prefs` is optional and written only through `POST /api/vitals {"prefs": {...}}` (validated in `tools/dashboard_prefs.py`):
   `{"dashboard": "classic|focus|tiles|custom", "custom_dashboard": {"name": "My dashboard", "html": "<!doctype html>…"}, "tiles": [{"id": "t1", "type": "bar", "source": "habit", "param": "Make the bed", "size": "m", "range": "14", "title": "optional", "hidden": true}]}` (`tiles` = SOP 14c, max 24, validated field by field). `html` is capped at 100 KB and is only ever shown in a sandboxed iframe (SOP 14b). `custom_dashboard: null` removes it and a selected `custom` falls back to `classic`. Absent = `classic`. The browser keeps a copy in `localStorage.nap_dash` for first paint; the account value wins on load.
 
+- **Important days (SOP 21).** Top-level `events` (absent until first used): `[{"id": "ev-3fa9c2d1", "title": "Priya's birthday", "kind": "birthday|festival|other", "yearly": true, "dates": ["03-14"]}]`. Yearly events store `MM-DD` dates (`02-29` allowed), one-off events store `YYYY-MM-DD`. 1 to 10 dates each, titles 1 to 60 characters, at most 200 events. Written only through `POST /api/event` (`tools/events.py`).
+- **Challenges (SOP 22).** Top-level `challenges` (absent until first used): `[{"id": "ch-3fa9c2d1", "title": "Alcohol-free", "icon": "🍃", "days": 30, "level": "easy|steady|bold", "started": "2026-12-16", "done_dates": ["2026-12-16"]}]`. `days` 1 to 365, at most 20 challenges, `done_dates` are unique valid dates not after tomorrow. Progress is `len(done_dates) / days`; a missed day never resets it. Written only through `POST /api/challenge` (`tools/challenges.py`).
+- **Journal and quote (SOP 24).** The journal is the existing `vitals.days[d].one_line` (no new field). `vitals.prefs.quote` is optional: `{"text": "…"}` (1 to 200 characters), the user's own quote of the day; absent means the built-in daily quote.
+- **Appearance (SOP 23).** `vitals.prefs.background` is optional: `{"url": "https://…", "blur": 0-40, "dim": 0-80}`. `url` must be http or https, at most 600 characters, with no spaces, quotes, brackets or backslashes. The colour style (theme) stays in this browser only (`localStorage.nap_theme`).
+
 ## 4. Maintenance Log
 - `2026-12-16`: Initialized constitution during Protocol 0.
 - `2026-12-16`: Finalized JSON Data Schema and Behavioral Rules after Phase 1 Discovery.
@@ -157,3 +162,4 @@
 - `2026-12-25`: Added `yearplans` (a mindmap per year, SOP 20). Top level, so it never touches the SOP 10 `vitals.years` legacy fields. A node with `goal_id` is a leaf that shows that goal's steps. Additive, no migration.
 - `2026-12-25`: Year plan default title is now "<year> Action Plan" (old "<year> Plan" is shown as the new default). Display only, no migration.
 - `2026-12-25`: Year plan default title is "<year> Focus" (shown as "<First name>'s <year> Focus" when signed in). Older defaults are shown as the new one. Display only, no migration.
+- `2026-12-27`: Added top-level `events` and `challenges`, and `vitals.prefs.quote` / `vitals.prefs.background` (SOPs 21 to 24). All additive, no migration.

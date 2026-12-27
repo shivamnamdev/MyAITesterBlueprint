@@ -44,6 +44,64 @@ body[data-theme="green"] {
   --bg-card: #0a140f;
 }
 
+/* More styles (SOP 23): dark, accent and card colours only. */
+body[data-theme="ocean"] {
+  --accent: #31c2ff;
+  --accent-2: #7ad8ff;
+  --accent-glow: rgba(49, 194, 255, 0.38);
+  --accent-soft: rgba(49, 194, 255, 0.15);
+  --bg-base: #06121c;
+  --bg-card: #0b1c2a;
+}
+body[data-theme="forest"] {
+  --accent: #8fd16a;
+  --accent-2: #b1e58f;
+  --accent-glow: rgba(143, 209, 106, 0.38);
+  --accent-soft: rgba(143, 209, 106, 0.15);
+  --bg-base: #08110a;
+  --bg-card: #0d1a0f;
+}
+body[data-theme="sunset"] {
+  --accent: #ff7e6b;
+  --accent-2: #ffa392;
+  --accent-glow: rgba(255, 126, 107, 0.38);
+  --accent-soft: rgba(255, 126, 107, 0.15);
+  --bg-base: #150a0e;
+  --bg-card: #1f1016;
+}
+body[data-theme="aurora"] {
+  --accent: #7cf2c9;
+  --accent-2: #a6f7dc;
+  --accent-glow: rgba(124, 242, 201, 0.38);
+  --accent-soft: rgba(124, 242, 201, 0.15);
+  --bg-base: #070c1c;
+  --bg-card: #0d1430;
+}
+body[data-theme="graphite"] {
+  --accent: #c0c8d8;
+  --accent-2: #dde2ec;
+  --accent-glow: rgba(192, 200, 216, 0.38);
+  --accent-soft: rgba(192, 200, 216, 0.15);
+  --bg-base: #0b0c0f;
+  --bg-card: #13151a;
+}
+body[data-theme="lavender"] {
+  --accent: #a48cff;
+  --accent-2: #c3b3ff;
+  --accent-glow: rgba(164, 140, 255, 0.38);
+  --accent-soft: rgba(164, 140, 255, 0.15);
+  --bg-base: #0d0a1c;
+  --bg-card: #151030;
+}
+body[data-theme="gold"] {
+  --accent: #f2b63d;
+  --accent-2: #f7cd6e;
+  --accent-glow: rgba(242, 182, 61, 0.38);
+  --accent-soft: rgba(242, 182, 61, 0.15);
+  --bg-base: #0f0c06;
+  --bg-card: #19140a;
+}
+
 body[data-theme="light"] {
   --bg-base: #f4efe9;
   --bg-card: #fbf8f4;

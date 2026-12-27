@@ -29,6 +29,11 @@ class JsLogicTests(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_extras_logic(self):
+        r = subprocess.run(["node", "--test", "tests/extras_logic.test.js"], cwd=PROJECT,
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
