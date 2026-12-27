@@ -185,3 +185,8 @@
 - Year plan: Bubbles view (circles around the centre, tap to open, Back) added next to the Tree view; switch remembered per device.
 - 2026-12-25: Tabs reordered and renamed: Today, Week, Month, Annual (was Year), Life (was Goals). Labels only; view ids and `#` links unchanged (SOP 14d).
 - Year plan: a stored "<year> Focus" title (saved by the server on first edit) is treated as the default, so the first name shows again in cloud.
+
+## 2026-12-27 — Journal upgrade, quote, challenges, important days, Appearance
+- Schema first (gemini.md), SOPs 21–24, then `tools/events.py`, `tools/challenges.py`, prefs `quote` / `background`, routes `/api/event`, `/api/challenge`.
+- Front end: `extras_logic.js`, `today_extras.js` (journal + mic, quote, challenges popup, important days), `days_marks.js` (Month dots, Annual heat map), `appearance.js` (12 styles + own blurred picture), `extras.css`.
+- Verified in headless Chrome on a scratch copy at 1400 and 390 px; full unit suite OK. Weather and the rest of the reel ideas are later rounds.

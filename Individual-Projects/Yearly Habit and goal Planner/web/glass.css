@@ -4,6 +4,13 @@ body.glass { --room-base: #2b1f18; --room-1: #d08a58; --room-2: #c96a2c; --room-
 body.glass[data-theme="pink"] { --room-base: #271a24; --room-1: #b9739c; --room-2: #a8447c; --room-3: #5c3466; }
 body.glass[data-theme="blue"] { --room-base: #2a231e; --room-1: #c4a07a; --room-2: #ba8646; --room-3: #6a5a3a; }
 body.glass[data-theme="green"] { --room-base: #17231d; --room-1: #6fa486; --room-2: #2f8a68; --room-3: #2f5a48; }
+body.glass[data-theme="ocean"] { --room-base: #0f1c26; --room-1: #4f9fc4; --room-2: #2a86b8; --room-3: #1c4a66; }
+body.glass[data-theme="forest"] { --room-base: #121c13; --room-1: #6c9f56; --room-2: #3f8a3a; --room-3: #2c4f26; }
+body.glass[data-theme="sunset"] { --room-base: #2a1620; --room-1: #d07a72; --room-2: #c4506a; --room-3: #6e2f48; }
+body.glass[data-theme="aurora"] { --room-base: #10162c; --room-1: #52b79f; --room-2: #5b4fc4; --room-3: #2e2a72; }
+body.glass[data-theme="graphite"] { --room-base: #1a1c21; --room-1: #8a92a3; --room-2: #5d6575; --room-3: #363b46; }
+body.glass[data-theme="lavender"] { --room-base: #1c1630; --room-1: #9a84e0; --room-2: #7a58d4; --room-3: #3e2f78; }
+body.glass[data-theme="gold"] { --room-base: #241c0e; --room-1: #d8a64a; --room-2: #c48a24; --room-3: #6e5316; }
 body.glass[data-theme="light"] { --room-base: #d9cec1; }
 
 body.glass, body.glass[data-view="today"] {

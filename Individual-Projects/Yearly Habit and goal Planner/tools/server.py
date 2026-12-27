@@ -31,6 +31,8 @@ import yearplan  # noqa: E402
 import device_ingest  # noqa: E402
 import device_tokens  # noqa: E402
 import dashboard_prefs  # noqa: E402
+import challenges  # noqa: E402
+import events  # noqa: E402
 import store as storemod  # noqa: E402
 import session as sessionmod  # noqa: E402
 from env_loader import load_env  # noqa: E402
@@ -690,6 +692,20 @@ class PlannerHandler(BaseHTTPRequestHandler):
             if parsed.path == "/api/yearplan":
                 try:
                     yearplan.apply(data, body)
+                except LookupError as err:
+                    self._send_json(404, {"error": str(err)})
+                    return
+                except ValueError as err:
+                    self._send_json(400, {"error": str(err)})
+                    return
+                save_data(data)
+                self._send_json(200, {"ok": True, "data": data})
+                return
+
+            if parsed.path in ("/api/event", "/api/challenge"):
+                module = events if parsed.path == "/api/event" else challenges
+                try:
+                    module.apply(data, body)
                 except LookupError as err:
                     self._send_json(404, {"error": str(err)})
                     return

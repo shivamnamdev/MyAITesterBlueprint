@@ -180,6 +180,25 @@ class GoalAndQuestTests(ApiCase):
         self.post("/api/goal/delete", {"goal_id": goal["id"]})
         self.assertEqual([n["title"] for n in self.data()["yearplans"]["2027"]["nodes"]], ["Health"])
 
+    def test_important_days_challenges_and_new_prefs_round_trip(self):
+        self.post("/api/event", {"op": "add", "title": "Priya's birthday", "kind": "birthday", "yearly": True, "dates": ["03-14"]})
+        ev = self.data()["events"][0]
+        self.assert_rejected("/api/event", {"op": "add", "title": "", "dates": ["03-14"]}, 400)
+        self.assert_rejected("/api/event", {"op": "delete", "id": "nope"}, 404)
+        self.post("/api/event", {"op": "delete", "id": ev["id"]})
+        self.assertEqual(self.data()["events"], [])
+        self.post("/api/challenge", {"op": "start", "title": "Alcohol-free", "days": 30, "level": "bold"})
+        ch = self.data()["challenges"][0]
+        self.post("/api/challenge", {"op": "done", "id": ch["id"]})
+        self.assertEqual(len(self.data()["challenges"][0]["done_dates"]), 1)
+        self.assert_rejected("/api/challenge", {"op": "start", "title": "x", "days": 0}, 400)
+        self.assert_rejected("/api/challenge", {"op": "done", "id": "nope"}, 404)
+        self.post("/api/vitals", {"prefs": {"quote": {"text": "Keep going"}, "background": {"url": "https://example.com/a.jpg", "blur": 12, "dim": 30}}})
+        prefs = self.data()["vitals"]["prefs"]
+        self.assertEqual(prefs["quote"], {"text": "Keep going"})
+        self.assertEqual(prefs["background"]["blur"], 12)
+        self.assert_rejected("/api/vitals", {"prefs": {"background": {"url": "javascript:alert(1)"}}}, 400)
+
     def test_quests_toggle_add_delete_and_stay_deleted(self):
         self.post("/api/quest/toggle", {"quest_id": "q-1", "date": "2026-12-17"})
         self.assertEqual(self.data()["side_quests"][0]["completed_dates"], ["2026-12-17"])
